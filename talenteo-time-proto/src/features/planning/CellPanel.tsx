@@ -52,7 +52,7 @@ export default function CellPanel({ employee, date, idx, until, onClose, onViewD
 
   const applyModel = (modelId: string, name: string) => {
     const n = useAppStore.getState().applyModel({ modelId, employeeIds: [employee.id], startDate: date, until, anchor: 'commonDate', firstCycleDay: 1, keepManual: false });
-    toast.success('Modèle appliqué en brouillon', `« ${name} » appliqué à ${employee.name} du ${fmtDate(date, 'D')} au ${fmtDate(until, 'D MMM')} : ${n} jour${n > 1 ? 's' : ''} modifié${n > 1 ? 's' : ''}.`);
+    toast.success('Modèle appliqué en brouillon', `« ${name} » appliqué à ${employee.name} à partir du ${fmtDate(date, 'D MMM')} : ${n} jour${n > 1 ? 's' : ''} modifié${n > 1 ? 's' : ''}.`);
   };
 
   return (

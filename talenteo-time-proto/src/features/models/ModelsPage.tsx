@@ -38,7 +38,7 @@ export default function ModelsPage() {
   }, [models, tab, search, sort, assignments]);
 
   const columns: Column<PlanningModel>[] = [
-    { key: 'name', header: 'Nom', sortable: true, minWidth: isMobile ? 180 : 320, render: (m) => m.name },
+    { key: 'name', header: 'Nom', sortable: true, minWidth: isMobile ? 180 : 320, render: (m) => <Box component="span" title={m.name} sx={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: isMobile ? 150 : 'none' }}>{m.name}</Box> },
     { key: 'cycle', header: 'Cycle', render: (m) => `${m.cycleDays} jours` },
     { key: 'hours', header: 'Heures / semaine', render: (m) => fmtClock(modelStats(m.days, shifts).weeklyMin) },
     {

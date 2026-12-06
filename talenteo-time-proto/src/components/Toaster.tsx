@@ -22,7 +22,7 @@ export default function Toaster() {
       <Alert
         role="status"
         icon={(
-          <Box sx={{ width: 32, height: 32, borderRadius: '50%', bgcolor: 'common.white', border: `1px solid ${s.border}`, color: s.text, display: 'grid', placeItems: 'center', '& svg': { width: 18, height: 18 } }}>
+          <Box sx={{ width: 32, height: 32, borderRadius: '50%', bgcolor: 'background.paper', border: `1px solid ${s.border}`, color: s.text, display: 'grid', placeItems: 'center', '& svg': { width: 18, height: 18 } }}>
             {current?.tone === 'error' ? <AlertCircle /> : <CheckCircle />}
           </Box>
         )}

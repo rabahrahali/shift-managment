@@ -36,7 +36,8 @@ export default function PublishDialog({ open, onClose }: Props) {
 
   // Unticked entries are remembered, so new drafts are ticked by default.
   const [unchecked, setUnchecked] = useState<string[]>([]);
-  const [collapsed, setCollapsed] = useState<string[]>([]);
+  // Groups start open for a short list and closed for a long one; `toggled` flips that per employee.
+  const [toggled, setToggled] = useState<string[]>([]);
   const [search, setSearch] = useState('');
   const [notify, setNotify] = useState(true);
 
@@ -148,14 +149,14 @@ export default function PublishDialog({ open, onClose }: Props) {
             {isMobile ? <span>{n} / {drafts.length} sélectionnées</span> : <><span>Employé / jour</span><span>Avant</span><span /><span>Après</span><span>Type</span></>}
           </Box>
           {shown.map(({ emp, entries }) => {
-            const open = !collapsed.includes(emp.id);
+            const open = (drafts.length <= 20) !== toggled.includes(emp.id);
             const ids = entries.map((e) => e.id);
             return (
               <Box key={emp.id} sx={{ borderBottom: 1, borderColor: 'grey.200', '&:last-of-type': { borderBottom: 0 } }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, px: 3, py: 2.5 }}>
                   {headerCheck(ids, `Sélectionner ${emp.name}`)}
                   <IconButton size="small" aria-expanded={open} aria-label={open ? 'Replier' : 'Déplier'}
-                    onClick={() => setCollapsed((c) => (open ? [...c, emp.id] : c.filter((x) => x !== emp.id)))}>
+                    onClick={() => setToggled((t) => (t.includes(emp.id) ? t.filter((x) => x !== emp.id) : [...t, emp.id]))}>
                     {open ? <ChevronDown width={16} height={16} /> : <ChevronRight width={16} height={16} />}
                   </IconButton>
                   <EmployeeAvatar name={emp.name} size={32} />

@@ -9,7 +9,7 @@ export default function AlertCard({ alert }: { alert: PlanningAlert }) {
   const Icon = alert.tone === 'error' ? AlertCircle : AlertTriangle;
   return (
     <Box role="alert" sx={{ border: `1px solid ${t.border}`, bgcolor: t.bg, borderRadius: '12px', p: 4 }}>
-      <Box sx={{ width: 32, height: 32, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: 'common.white', border: `1px solid ${t.border}`, color: t.text, mb: 3 }}>
+      <Box sx={{ width: 32, height: 32, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: 'background.paper', border: `1px solid ${t.border}`, color: t.text, mb: 3 }}>
         <Icon width={18} height={18} />
       </Box>
       <Typography variant="subtitle2" sx={{ color: 'grey.900' }}>{alert.title}</Typography>

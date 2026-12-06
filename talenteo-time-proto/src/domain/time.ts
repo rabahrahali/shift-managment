@@ -6,6 +6,8 @@ dayjs.locale('fr');
 
 /** Fixed "today" for the prototype so screens match Figma. */
 export const TODAY = '2026-11-15';
+/** Last day with generated planning data. Open-ended assignments generate drafts up to here. */
+export const PLANNING_HORIZON = '2026-12-31';
 export const DAY_MIN = 24 * 60;
 
 export const toMin = (hhmm: string) => {

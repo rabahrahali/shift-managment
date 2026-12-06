@@ -12,14 +12,14 @@ interface Props {
   onChange: (id: string | null) => void;
   /** Items shown before the "+N Plus d'horaires" menu. */
   visible?: number;
-  /** Mobile: the overflow button shows only "+N ⌄". */
+  /** Mobile: one scrolling row, and the overflow button shows only "+N ⌄". */
   compact?: boolean;
 }
 
 const pillSx = (on: boolean) => ({
   display: 'inline-flex', alignItems: 'center', gap: 2, height: 36, pl: 1.5, pr: 3, borderRadius: '8px',
   border: on ? `2px solid ${brand.focus}` : '1px solid', borderColor: on ? brand.focus : 'grey.300', m: on ? 0 : '1px',
-  bgcolor: 'common.white', fontSize: 14, fontWeight: 500, color: 'grey.700', whiteSpace: 'nowrap', boxShadow: shadows.xs,
+  bgcolor: 'background.paper', fontSize: 14, fontWeight: 500, color: 'grey.700', whiteSpace: 'nowrap', boxShadow: shadows.xs,
   '&:hover': { bgcolor: 'grey.50' },
 });
 
@@ -47,7 +47,10 @@ export default function ShiftPalette({ shifts, value, onChange, visible = 4, com
   );
 
   return (
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }} role="toolbar" aria-label="Horaires actifs">
+    <Box role="toolbar" aria-label="Horaires actifs"
+      sx={compact
+        ? { display: 'flex', gap: 2, overflowX: 'auto', mx: -1, px: 1, py: '2px', scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' }, '& > *': { flexShrink: 0 } }
+        : { display: 'flex', flexWrap: 'wrap', gap: 2 }}>
       {shown.map(item)}
       {rest.length > 0 && (
         <>

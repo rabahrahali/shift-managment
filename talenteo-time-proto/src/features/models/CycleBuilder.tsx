@@ -23,7 +23,7 @@ function DayCard({ n, day, shift, invalid, painting, onClick }: { n: number; day
       aria-label={`Jour ${n}`}
       sx={{
         display: 'flex', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start', gap: 2, p: 2, minWidth: 0, borderRadius: '8px',
-        border: 1, borderColor: invalid ? 'error.main' : 'grey.200', bgcolor: invalid ? 'error.light' : 'common.white', textAlign: 'left',
+        border: 1, borderColor: invalid ? 'error.main' : 'grey.200', bgcolor: invalid ? 'error.light' : 'background.paper', textAlign: 'left',
         cursor: painting ? 'copy' : 'pointer', '&:hover': { borderColor: invalid ? 'error.main' : 'grey.300', bgcolor: invalid ? 'error.light' : 'grey.50' },
       }}
     >

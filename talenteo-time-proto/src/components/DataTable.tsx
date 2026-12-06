@@ -110,7 +110,7 @@ export default function DataTable<T>({
                   }}
                 >
                   {columns.map((c, i) => (
-                    <TableCell key={c.key} align={c.align} sx={i === 0 ? { ...stickyLeft, color: 'grey.900', fontWeight: 500 } : { whiteSpace: 'nowrap' }}>
+                    <TableCell key={c.key} align={c.align} sx={i === 0 ? { ...stickyLeft, color: 'grey.900', fontWeight: 500, whiteSpace: 'nowrap' } : { whiteSpace: 'nowrap' }}>
                       {i === 0 && selectable ? (
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
                           <Checkbox

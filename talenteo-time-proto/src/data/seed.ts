@@ -1,3 +1,4 @@
+import { PLANNING_HORIZON } from '../domain/time';
 import { REST } from './types';
 import type {
   Absence, Employee, HistoryEntry, ModelAssignment, PlanningModel, ScheduleEntry, Shift,
@@ -95,7 +96,7 @@ const buildSchedule = (): ScheduleEntry[] => {
   for (const a of seedAssignments) {
     const model = seedModels.find((m) => m.id === a.modelId)!;
     const emp = seedEmployees.find((e) => e.id === a.employeeId)!;
-    for (const g of generateModelDays(model, a, emp, '2026-11-01', '2026-12-31')) {
+    for (const g of generateModelDays(model, a, emp, '2026-11-01', PLANNING_HORIZON)) {
       const id = entryId(a.employeeId, g.date);
       byId.set(id, { id, employeeId: a.employeeId, ...g, status: 'published', author: 'Samir K.' });
     }

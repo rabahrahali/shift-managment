@@ -14,7 +14,6 @@ interface PlanningUi {
   search: string;
   filters: Filters;
   checked: string[]; // employee ids
-  collapsed: string[]; // group keys
   assign: { open: boolean; startDate?: string; key: number };
   publishOpen: boolean;
   set: (patch: Partial<Omit<PlanningUi, 'set'>>) => void;
@@ -28,7 +27,6 @@ export const usePlanningUi = create<PlanningUi>((set) => ({
   search: '',
   filters: { site: '', department: '', team: '', withoutPlanning: false },
   checked: [],
-  collapsed: [],
   assign: { open: false, key: 0 },
   publishOpen: false,
   set: (patch) => set(patch),

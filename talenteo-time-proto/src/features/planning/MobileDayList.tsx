@@ -31,7 +31,7 @@ export default function MobileDayList({ employees, days, idx, onCell, onDay }: P
             <ButtonBase
               key={d} role="tab" aria-selected={on}
               onClick={() => (on ? onDay(d) : set({ mobileDay: d }))}
-              sx={{ flexDirection: 'column', py: 2, gap: 0.5, bgcolor: on ? brandTint : isWeekend(d) ? gray[50] : 'common.white', borderBottom: on ? `2px solid ${brand.focus}` : '2px solid transparent' }}
+              sx={{ flexDirection: 'column', py: 2, gap: 0.5, bgcolor: on ? brandTint : isWeekend(d) ? gray[50] : 'background.paper', borderBottom: on ? `2px solid ${brand.focus}` : '2px solid transparent' }}
             >
               <Box sx={{ fontSize: 12, color: d === TODAY ? 'brand.text' : 'grey.500' }}>{dayjs(d).format('dd')}</Box>
               <Box sx={{

@@ -28,7 +28,7 @@ export default function ShiftOptions({ options, current, isRest, onApply }: Prop
         const empty = !current.length && !isRest;
         const sub = already ? 'Déjà sur cette journée' : clash ? `Chevauche ${clash.name}` : rest ? 'Horaire système' : `${fmtRange(s)}${isOvernight(s) ? ' (+1)' : ''}`;
         return (
-          <Box key={s.id} sx={{ border: 1, borderColor: 'grey.200', borderRadius: '12px', p: 3, bgcolor: already ? 'grey.50' : 'common.white' }}>
+          <Box key={s.id} sx={{ border: 1, borderColor: 'grey.200', borderRadius: '12px', p: 3, bgcolor: already ? 'grey.50' : 'background.paper' }}>
             <Box sx={{ display: 'flex', gap: 3, alignItems: 'flex-start', opacity: already ? 0.7 : 1 }}>
               {rest ? <RestIcon /> : <ShiftChip size="compact" code={s.code} color={s.color} />}
               <Box sx={{ minWidth: 0 }}>

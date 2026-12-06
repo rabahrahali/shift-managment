@@ -94,7 +94,7 @@ export default function ModelEditorPage() {
           <Box>
             <Typography variant="subtitle2" sx={{ mb: 1 }}>Horaires actifs</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>Choisissez un horaire, puis cliquez sur les jours pour les remplir. Cliquez à nouveau sur un jour pour le vider.</Typography>
-            <ShiftPalette shifts={palette} value={paint} onChange={setPaint} visible={isMobile ? 2 : 4} />
+            <ShiftPalette shifts={palette} value={paint} onChange={setPaint} visible={isMobile ? 2 : 4} compact={isMobile} />
           </Box>
 
           <Box>

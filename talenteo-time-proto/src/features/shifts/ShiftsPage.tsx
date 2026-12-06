@@ -45,7 +45,7 @@ export default function ShiftsPage() {
       render: (s) => (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
           <ShiftChip size="compact" code={s.code} color={s.color} />
-          <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.name}</Box>
+          <Box component="span" title={s.name} sx={{ overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: isMobile ? 112 : 'none' }}>{s.name}</Box>
         </Box>
       ),
     },

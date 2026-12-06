@@ -7,7 +7,7 @@ import { CURRENT_USER, creationEntry, diffShift } from '../domain/history';
 import { draftChange, entryId } from '../domain/schedule';
 import type { DayValue } from '../domain/schedule';
 import { generateModelDays } from '../domain/applyModel';
-import { addDays } from '../domain/time';
+import { addDays, PLANNING_HORIZON } from '../domain/time';
 import { freeCode } from '../domain/rules';
 
 export type ShiftInput = Omit<Shift, 'id' | 'history' | 'archived'> & { id?: string };
@@ -18,7 +18,7 @@ export interface ApplyModelInput {
   employeeIds: string[];
   startDate: string;
   endDate?: string;
-  until: string; // generation stops here when there is no end date (end of the visible range)
+  until: string; // with no end date, generation runs to the later of this and PLANNING_HORIZON
   anchor: ModelAssignment['anchor'];
   firstCycleDay: number;
   keepManual: boolean;
@@ -111,7 +111,7 @@ export const useAppStore = create<AppState>()(
             return !a.endDate || a.endDate >= p.startDate ? [{ ...a, endDate: addDays(p.startDate, -1) }] : [a];
           });
           assignments.push({ id: uid('asg'), employeeId, modelId: p.modelId, startDate: p.startDate, endDate: p.endDate, anchor: p.anchor, firstCycleDay: p.firstCycleDay });
-          for (const g of generateModelDays(model, p, emp, p.startDate, p.endDate ?? p.until)) {
+          for (const g of generateModelDays(model, p, emp, p.startDate, p.endDate ?? (p.until > PLANNING_HORIZON ? p.until : PLANNING_HORIZON))) {
             const id = entryId(employeeId, g.date);
             const ex = byId.get(id);
             if (p.keepManual && ex?.manual) continue;

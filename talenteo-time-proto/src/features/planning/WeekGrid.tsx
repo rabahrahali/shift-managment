@@ -1,6 +1,5 @@
-import { Fragment, useEffect, useRef } from 'react';
-import { Box, Checkbox, IconButton, Typography } from '@mui/material';
-import { ChevronDown, ChevronRight } from '@untitled-ui/icons-react';
+import { useEffect, useRef } from 'react';
+import { Box, Checkbox, Typography } from '@mui/material';
 import dayjs from 'dayjs';
 import EmployeeAvatar from '../../components/EmployeeAvatar';
 import { brand, brandTint, gray } from '../../theme';
@@ -21,12 +20,11 @@ interface Props {
   onDay: (date: string) => void;
 }
 
-const groupKey = (e: Employee) => `${e.site} · ${e.department} — ${e.team}`;
 const paintable = (v: CellView) => v.kind !== 'leave' && v.kind !== 'outOfContract';
 
-/** Week grid: sticky employee column, one column per day, hours column, collapsible groups. */
+/** Week grid: sticky employee column, one column per day, hours column */
 export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay }: Props) {
-  const { selection, paintId, checked, collapsed, set } = usePlanningUi();
+  const { selection, paintId, checked, set } = usePlanningUi();
   const painting = useRef(false);
   useEffect(() => {
     const stop = () => { painting.current = false; };
@@ -34,17 +32,16 @@ export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay 
     return () => window.removeEventListener('mouseup', stop);
   }, []);
 
-  const groups = [...new Set(employees.map(groupKey))];
   const activeDate = selection?.date;
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const allChecked = employees.length > 0 && employees.every((e) => checked.includes(e.id));
   const someChecked = !allChecked && employees.some((e) => checked.includes(e.id));
 
-  const stickySx = { position: 'sticky', left: 0, zIndex: 2, bgcolor: 'common.white', borderRight: `1px solid ${gray[200]}` } as const;
+  const stickySx = { position: 'sticky', left: 0, zIndex: 2, bgcolor: 'background.paper', borderRight: `1px solid ${gray[200]}` } as const;
   const th = { height: 56, px: 2, borderBottom: `1px solid ${gray[200]}`, textAlign: 'left', fontSize: 12, fontWeight: 500, color: 'grey.600', whiteSpace: 'nowrap' } as const;
 
   return (
-    <Box sx={{ border: 1, borderColor: 'grey.200', borderRadius: '12px', overflow: 'hidden', bgcolor: 'common.white' }}>
+    <Box sx={{ border: 1, borderColor: 'grey.200', borderRadius: '12px', overflow: 'hidden', bgcolor: 'background.paper' }}>
       <Box sx={{ overflowX: 'auto' }}>
         <Box component="table" sx={{ width: '100%', minWidth: 1040, borderCollapse: 'separate', borderSpacing: 0, tableLayout: 'fixed', userSelect: paintId ? 'none' : 'auto' }}>
           <colgroup>
@@ -67,7 +64,7 @@ export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay 
                 return (
                   <Box component="th" key={d} onClick={() => onDay(d)} tabIndex={0} aria-label={`Voir la journée du ${dayjs(d).format('dddd D MMMM')}`}
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onDay(d); } }}
-                    sx={{ ...th, cursor: 'pointer', borderLeft: `1px solid ${gray[100]}`, '&:focus-visible': { outline: `2px solid ${brand.focus}`, outlineOffset: -2 }, bgcolor: active ? brandTint : 'common.white', borderBottom: active ? `2px solid ${brand.focus}` : th.borderBottom, '&:hover': { bgcolor: brandTint } }}>
+                    sx={{ ...th, cursor: 'pointer', borderLeft: `1px solid ${gray[100]}`, '&:focus-visible': { outline: `2px solid ${brand.focus}`, outlineOffset: -2 }, bgcolor: active ? brandTint : 'background.paper', borderBottom: active ? `2px solid ${brand.focus}` : th.borderBottom, '&:hover': { bgcolor: brandTint } }}>
                     <Box sx={{ color: today ? 'brand.text' : 'grey.700', fontWeight: today ? 600 : 500 }}>{fmtDayHeader(d)}</Box>
                     <Box sx={{ color: today ? 'brand.text' : 'grey.500', fontWeight: 400 }}>{today ? 'Aujourd’hui' : isWeekend(d) ? 'Week-end' : ' '}</Box>
                   </Box>
@@ -77,23 +74,7 @@ export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay 
             </tr>
           </thead>
           <tbody>
-            {groups.map((g) => {
-              const members = employees.filter((e) => groupKey(e) === g);
-              const closed = collapsed.includes(g);
-              return (
-                <Fragment key={g}>
-                  <tr>
-                    <Box component="td" colSpan={days.length + 2} sx={{ bgcolor: 'grey.50', borderBottom: `1px solid ${gray[200]}`, py: 1.5, px: 2 }}>
-                      <Box sx={{ position: 'sticky', left: 8, display: 'inline-flex', alignItems: 'center', gap: 2 }}>
-                        <IconButton size="small" aria-label={closed ? 'Déplier le groupe' : 'Replier le groupe'} aria-expanded={!closed} onClick={() => set({ collapsed: toggle(collapsed, g) })}>
-                          {closed ? <ChevronRight /> : <ChevronDown />}
-                        </IconButton>
-                        <Typography variant="subtitle2" sx={{ color: 'grey.700' }}>{g}</Typography>
-                        <Typography variant="body2" color="text.secondary">{members.length} employé{members.length > 1 ? 's' : ''}</Typography>
-                      </Box>
-                    </Box>
-                  </tr>
-                  {!closed && members.map((emp) => {
+            {employees.map((emp) => {
                     const h = weekHours(idx, emp, days);
                     const cells: { date: string; view: CellView; span: number }[] = [];
                     for (const d of days) {
@@ -137,9 +118,6 @@ export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay 
                         </Box>
                       </Box>
                     );
-                  })}
-                </Fragment>
-              );
             })}
           </tbody>
         </Box>

@@ -19,7 +19,7 @@ export default function ShiftPreview({ form }: { form: ShiftForm }) {
 
   return (
     <Box sx={{ bgcolor: 'grey.50', border: 1, borderColor: 'grey.200', borderRadius: '12px', p: 4 }}>
-      <Box sx={{ position: 'relative', height: 28, borderRadius: '6px', bgcolor: 'common.white', border: 1, borderColor: 'grey.200', overflow: 'hidden' }}>
+      <Box sx={{ position: 'relative', height: 28, borderRadius: '6px', bgcolor: 'background.paper', border: 1, borderColor: 'grey.200', overflow: 'hidden' }}>
         {[6, 12, 18].map((h) => (
           <Box key={h} sx={{ position: 'absolute', left: `${(h / 24) * 100}%`, top: 0, bottom: 0, borderLeft: 1, borderColor: 'grey.200' }} />
         ))}

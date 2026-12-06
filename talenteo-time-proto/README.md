@@ -35,6 +35,10 @@ Stack: Vite, React 18, TypeScript, MUI v6, react-router-dom, zustand (persist), 
   - Rachid, 17 Nov: Non planifié → Matin.
 - **Réinitialiser les données** at the bottom of the sidebar restores the seed.
 
+## Dark mode
+
+The sun / moon button in the top bar switches between light and dark mode. The choice is saved in the browser. All colours come from the tokens in `src/theme.ts`, written as CSS variables for each mode.
+
 ## Error mode: `?fail=1`
 
 Add `?fail=1` to any URL. Every save, delete, archive, assignment and publish then fails, with a red toast and nothing changed. The mode lasts for the browser tab's session. `?fail=0` turns it off.
