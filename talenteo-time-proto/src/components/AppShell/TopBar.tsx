@@ -1,0 +1,38 @@
+import { Avatar, Box, Divider, IconButton, Tooltip, Typography } from '@mui/material';
+import { DotsGrid, HelpCircle, Menu01 } from '@untitled-ui/icons-react';
+import { aiGradient } from '../../theme';
+
+interface Props { isMobile: boolean; onMenu: () => void }
+
+export const TOPBAR_HEIGHT = 64;
+
+export default function TopBar({ isMobile, onMenu }: Props) {
+  return (
+    <Box
+      component="header"
+      sx={{
+        height: TOPBAR_HEIGHT, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 2,
+        px: isMobile ? 4 : 8, borderBottom: 1, borderColor: 'grey.200', bgcolor: 'background.paper',
+        position: 'sticky', top: 0, zIndex: (t) => t.zIndex.appBar,
+      }}
+    >
+      {isMobile && (
+        <IconButton onClick={onMenu} aria-label="Ouvrir le menu" sx={{ ml: -2, color: 'grey.700' }}><Menu01 /></IconButton>
+      )}
+      <Box sx={{ flex: 1 }} />
+      <Tooltip title="Aide"><IconButton aria-label="Aide"><HelpCircle /></IconButton></Tooltip>
+      <Tooltip title="Talenteo AI">
+        <IconButton aria-label="Talenteo AI">
+          <Box sx={{ width: 18, height: 18, borderRadius: '50%', background: aiGradient }} />
+        </IconButton>
+      </Tooltip>
+      <Tooltip title="Applications"><IconButton aria-label="Applications"><DotsGrid /></IconButton></Tooltip>
+      <Divider orientation="vertical" flexItem sx={{ my: 4, mx: 1 }} />
+      <Typography sx={{ fontSize: 22, fontWeight: 700, letterSpacing: '-1px', color: 'brand.text', fontStyle: 'italic' }}>
+        eTalent.
+      </Typography>
+      <Divider orientation="vertical" flexItem sx={{ my: 4, mx: 1 }} />
+      <Avatar sx={{ width: 36, height: 36, fontSize: 14, fontWeight: 600, bgcolor: 'brand.bg', color: 'brand.text' }}>SK</Avatar>
+    </Box>
+  );
+}

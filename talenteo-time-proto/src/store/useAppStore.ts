@@ -1,0 +1,141 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { createSeed } from '../data/seed';
+import type { AppData } from '../data/seed';
+import type { ModelAssignment, PlanningModel, Shift } from '../data/types';
+import { CURRENT_USER, creationEntry, diffShift } from '../domain/history';
+import { draftChange, entryId } from '../domain/schedule';
+import type { DayValue } from '../domain/schedule';
+import { generateModelDays } from '../domain/applyModel';
+import { addDays } from '../domain/time';
+import { freeCode } from '../domain/rules';
+
+export type ShiftInput = Omit<Shift, 'id' | 'history' | 'archived'> & { id?: string };
+export type ModelInput = Pick<PlanningModel, 'name' | 'cycleDays' | 'days'> & { id?: string };
+
+export interface ApplyModelInput {
+  modelId: string;
+  employeeIds: string[];
+  startDate: string;
+  endDate?: string;
+  until: string; // generation stops here when there is no end date (end of the visible range)
+  anchor: ModelAssignment['anchor'];
+  firstCycleDay: number;
+  keepManual: boolean;
+}
+
+const uid = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
+
+interface AppState extends AppData {
+  reset: () => void;
+  // Shifts
+  saveShift: (input: ShiftInput) => Shift;
+  duplicateShift: (id: string) => Shift;
+  archiveShift: (id: string) => void;
+  restoreShift: (id: string) => void;
+  deleteShift: (id: string) => void;
+  // Planning models
+  saveModel: (input: ModelInput) => PlanningModel;
+  setModelStatus: (id: string, status: PlanningModel['status']) => void;
+  deleteModel: (id: string) => void;
+  // Planning
+  setDay: (employeeId: string, date: string, next: DayValue) => void;
+  setDays: (cells: { employeeId: string; date: string }[], next: DayValue) => void;
+  applyModel: (input: ApplyModelInput) => number;
+  publish: (entryIds: string[]) => void;
+}
+
+/** Bump when the seed or the data shape changes: stored data is then replaced by the seed. */
+const DATA_VERSION = 3;
+
+export const useAppStore = create<AppState>()(
+  persist(
+    (set, get) => ({
+      ...createSeed(),
+      reset: () => set(createSeed()),
+
+      saveShift: (input) => {
+        const prev = input.id ? get().shifts.find((s) => s.id === input.id) : undefined;
+        const base: Shift = prev
+          ? { ...prev, ...input, id: prev.id }
+          : { ...input, id: uid('shift'), archived: false, history: [] };
+        if (!base.periods?.length) delete base.periods;
+        const entry = prev ? diffShift(prev, base) : creationEntry(base);
+        const shift = { ...base, history: entry ? [entry, ...base.history] : base.history };
+        set((s) => ({ shifts: prev ? s.shifts.map((x) => (x.id === shift.id ? shift : x)) : [...s.shifts, shift] }));
+        return shift;
+      },
+      duplicateShift: (id) => {
+        const src = get().shifts.find((s) => s.id === id)!;
+        const copy: Shift = { ...structuredClone(src), id: uid('shift'), name: `${src.name} (copie)`, code: freeCode(src.code, get().shifts), archived: false, system: false, history: [] };
+        copy.history = [creationEntry(copy)];
+        set((s) => ({ shifts: [...s.shifts, copy] }));
+        return copy;
+      },
+      archiveShift: (id) => set((s) => ({ shifts: s.shifts.map((x) => (x.id === id ? { ...x, archived: true } : x)) })),
+      restoreShift: (id) => set((s) => ({ shifts: s.shifts.map((x) => (x.id === id ? { ...x, archived: false } : x)) })),
+      deleteShift: (id) => set((s) => ({ shifts: s.shifts.filter((x) => x.id !== id) })),
+
+      saveModel: (input) => {
+        const prev = input.id ? get().models.find((m) => m.id === input.id) : undefined;
+        const model: PlanningModel = prev
+          ? { ...prev, name: input.name, cycleDays: input.cycleDays, days: input.days }
+          : { id: uid('mdl'), name: input.name, cycleDays: input.cycleDays, days: input.days, status: 'active' };
+        set((s) => ({ models: prev ? s.models.map((m) => (m.id === model.id ? model : m)) : [...s.models, model] }));
+        return model;
+      },
+      setModelStatus: (id, status) => set((s) => ({ models: s.models.map((m) => (m.id === id ? { ...m, status } : m)) })),
+      deleteModel: (id) => set((s) => ({ models: s.models.filter((m) => m.id !== id) })),
+
+      setDay: (employeeId, date, next) => get().setDays([{ employeeId, date }], next),
+      setDays: (cells, next) => set((s) => {
+        const byId = new Map(s.schedule.map((e) => [e.id, e]));
+        for (const c of cells) {
+          const id = entryId(c.employeeId, c.date);
+          byId.set(id, draftChange(byId.get(id), c.employeeId, c.date, next, CURRENT_USER, true));
+        }
+        return { schedule: [...byId.values()] };
+      }),
+      applyModel: (p) => {
+        const { models, employees, schedule } = get();
+        const model = models.find((m) => m.id === p.modelId)!;
+        const byId = new Map(schedule.map((e) => [e.id, e]));
+        let assignments = get().assignments;
+        let changed = 0;
+        for (const employeeId of p.employeeIds) {
+          const emp = employees.find((e) => e.id === employeeId)!;
+          // The new assignment replaces the employee's current one from the start date.
+          assignments = assignments.flatMap((a) => {
+            if (a.employeeId !== employeeId) return [a];
+            if (a.startDate >= p.startDate) return [];
+            return !a.endDate || a.endDate >= p.startDate ? [{ ...a, endDate: addDays(p.startDate, -1) }] : [a];
+          });
+          assignments.push({ id: uid('asg'), employeeId, modelId: p.modelId, startDate: p.startDate, endDate: p.endDate, anchor: p.anchor, firstCycleDay: p.firstCycleDay });
+          for (const g of generateModelDays(model, p, emp, p.startDate, p.endDate ?? p.until)) {
+            const id = entryId(employeeId, g.date);
+            const ex = byId.get(id);
+            if (p.keepManual && ex?.manual) continue;
+            const next = draftChange(ex, employeeId, g.date, { kind: g.kind, shiftIds: g.shiftIds }, CURRENT_USER, false);
+            if (next.status === 'draft' && (ex?.status !== 'draft' || ex.kind !== next.kind || ex.shiftIds.join() !== next.shiftIds.join())) changed++;
+            byId.set(id, next);
+          }
+        }
+        set({ schedule: [...byId.values()], assignments });
+        return changed;
+      },
+      publish: (ids) => set((s) => {
+        const set_ = new Set(ids);
+        return {
+          schedule: s.schedule.map((e) => (set_.has(e.id) && e.status === 'draft'
+            ? { ...e, status: 'published' as const, previous: undefined }
+            : e)),
+        };
+      }),
+    }),
+    {
+      name: 'talenteo-time-proto',
+      version: DATA_VERSION,
+      migrate: () => createSeed() as AppState, // any older shape: start again from the seed
+    },
+  ),
+);
