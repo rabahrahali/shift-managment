@@ -2,7 +2,7 @@ import { Box, ButtonBase, Link, Typography } from '@mui/material';
 import { Copy01, Plus } from '@untitled-ui/icons-react';
 import ShiftChip from '../../components/ShiftChip';
 import DayStatusChip from '../../components/DayStatusChip';
-import { useIsMobile } from '../../hooks/useIsMobile';
+import { useIsPhone } from '../../hooks/useIsMobile';
 import { fmtRange, isOvernight } from '../../domain/time';
 import { REST } from '../../data/types';
 import type { CycleDay, Shift } from '../../data/types';
@@ -41,7 +41,7 @@ function DayCard({ n, day, shift, invalid, painting, onClick }: { n: number; day
 
 /** One block per week of 7 day cards. Mobile: 360px scroll area, 2-column grid. */
 export default function CycleBuilder({ days, shifts, invalid, painting, onDayClick, onCopyWeek1 }: Props) {
-  const isMobile = useIsMobile();
+  const isMobile = useIsPhone(); // the scrolling 2-column layout is for phones only
   const byId = new Map(shifts.map((s) => [s.id, s]));
   const weeks = Array.from({ length: Math.ceil(days.length / 7) }, (_, w) => w);
 

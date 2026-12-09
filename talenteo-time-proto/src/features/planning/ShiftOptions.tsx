@@ -1,5 +1,6 @@
-import { Box, Button, Typography } from '@mui/material';
-import { Plus } from '@untitled-ui/icons-react';
+import type { ReactNode } from 'react';
+import { Box, IconButton, Tooltip, Typography } from '@mui/material';
+import { Plus, SwitchHorizontal01 } from '@untitled-ui/icons-react';
 import ShiftChip from '../../components/ShiftChip';
 import { RestIcon } from '../../components/ShiftPalette';
 import { fmtRange, isOvernight } from '../../domain/time';
@@ -15,7 +16,32 @@ interface Props {
   onApply: (v: DayValue) => void;
 }
 
-/** "Horaires disponibles": + Ajouter (2nd shift without overlap) and/or Remplacer. */
+/** 36px outlined icon button with a tooltip (panel card actions). */
+export const PanelIconButton = ({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) => (
+  <Tooltip title={label} arrow>
+    <IconButton aria-label={label} onClick={onClick}
+      sx={{ width: 36, height: 36, p: 0, border: 1, borderColor: 'grey.300', borderRadius: '8px', color: 'grey.700', bgcolor: 'background.paper', boxShadow: 1, '&:hover': { bgcolor: 'grey.50' }, '& svg': { width: 20, height: 20 } }}>
+      {children}
+    </IconButton>
+  </Tooltip>
+);
+
+/** Bordered 64px card: leading chip, title + subtitle, trailing actions. */
+export const PanelCard = ({ lead, title, sub, subColor, badge, actions, muted }: {
+  lead: ReactNode; title: ReactNode; sub?: ReactNode; subColor?: string; badge?: ReactNode; actions?: ReactNode; muted?: boolean;
+}) => (
+  <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, minHeight: 64, px: 4, py: 3, border: 1, borderColor: 'grey.200', borderRadius: '12px', bgcolor: muted ? 'grey.50' : 'background.paper' }}>
+    <Box sx={{ display: 'flex', flexShrink: 0, opacity: muted ? 0.7 : 1 }}>{lead}</Box>
+    <Box sx={{ flex: 1, minWidth: 0 }}>
+      <Typography variant="subtitle2" noWrap sx={{ color: muted ? 'grey.500' : 'grey.900' }}>{title}</Typography>
+      {sub && <Typography variant="caption" noWrap sx={{ display: 'block', color: subColor ?? 'text.secondary' }}>{sub}</Typography>}
+    </Box>
+    {badge && <Box sx={{ display: 'flex', flexShrink: 0 }}>{badge}</Box>}
+    {actions && <Box sx={{ display: 'flex', gap: 1, flexShrink: 0 }}>{actions}</Box>}
+  </Box>
+);
+
+/** "Horaires disponibles": + (2nd shift without overlap) and/or ⇄ (replace the day's shift). */
 export default function ShiftOptions({ options, current, isRest, onApply }: Props) {
   const ordered = [...options.filter((s) => s.id !== REST), ...options.filter((s) => s.id === REST)];
   return (
@@ -27,30 +53,28 @@ export default function ShiftOptions({ options, current, isRest, onApply }: Prop
         const canAdd = !rest && !already && !clash && current.length === 1;
         const empty = !current.length && !isRest;
         const sub = already ? 'Déjà sur cette journée' : clash ? `Chevauche ${clash.name}` : rest ? 'Horaire système' : `${fmtRange(s)}${isOvernight(s) ? ' (+1)' : ''}`;
+        const replace = () => onApply(rest ? { kind: 'rest', shiftIds: [] } : { kind: 'shift', shiftIds: [s.id] });
         return (
-          <Box key={s.id} sx={{ border: 1, borderColor: 'grey.200', borderRadius: '12px', p: 3, bgcolor: already ? 'grey.50' : 'background.paper' }}>
-            <Box sx={{ display: 'flex', gap: 3, alignItems: 'flex-start', opacity: already ? 0.7 : 1 }}>
-              {rest ? <RestIcon /> : <ShiftChip size="compact" code={s.code} color={s.color} />}
-              <Box sx={{ minWidth: 0 }}>
-                <Typography variant="subtitle2">{s.name}</Typography>
-                <Typography variant="caption" sx={{ color: clash ? 'warning.dark' : 'text.secondary' }}>{sub}</Typography>
-              </Box>
-            </Box>
-            {!already && (
-              <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2, mt: 2 }}>
+          <PanelCard
+            key={s.id}
+            muted={already}
+            lead={rest ? <RestIcon /> : <ShiftChip size="compact" code={s.code} color={s.color} sx={{ minWidth: 36, height: 24 }} />}
+            title={s.name}
+            sub={sub}
+            subColor={clash ? 'warning.dark' : undefined}
+            actions={!already && (
+              <>
                 {canAdd && (
-                  <Button size="small" variant="outlined" startIcon={<Plus />} sx={{ color: 'brand.text', borderColor: 'brand.border' }}
-                    onClick={() => onApply({ kind: 'shift', shiftIds: [...current.map((c) => c.id), s.id] })}>
-                    Ajouter
-                  </Button>
+                  <PanelIconButton label={`Ajouter ${s.name}`} onClick={() => onApply({ kind: 'shift', shiftIds: [...current.map((c) => c.id), s.id] })}>
+                    <Plus />
+                  </PanelIconButton>
                 )}
-                <Button size="small" variant="outlined"
-                  onClick={() => onApply(rest ? { kind: 'rest', shiftIds: [] } : { kind: 'shift', shiftIds: [s.id] })}>
-                  {empty ? 'Affecter' : 'Remplacer'}
-                </Button>
-              </Box>
+                {empty
+                  ? <PanelIconButton label={`Affecter ${s.name}`} onClick={replace}><Plus /></PanelIconButton>
+                  : <PanelIconButton label={`Remplacer par ${s.name}`} onClick={replace}><SwitchHorizontal01 /></PanelIconButton>}
+              </>
             )}
-          </Box>
+          />
         );
       })}
     </Box>

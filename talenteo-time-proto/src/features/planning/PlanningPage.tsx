@@ -1,14 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import { CalendarPlus01, Send01, XClose } from '@untitled-ui/icons-react';
 import PageHeader from '../../components/AppShell/PageHeader';
 import ShiftPalette from '../../components/ShiftPalette';
-import Placeholder from '../../components/Placeholder';
-import { SIDE_PANEL_WIDTH } from '../../components/SidePanel';
-import { useIsMobile } from '../../hooks/useIsMobile';
-import { useAppStore } from '../../store/useAppStore';
+import { useIsMobile, useIsWideDesktop } from '../../hooks/useIsMobile';
+import { useUiStore } from '../../store/useUiStore';
+import { beginHistoryBatch, endHistoryBatch, useAppStore } from '../../store/useAppStore';
 import { brand } from '../../theme';
-import { weekDays } from '../../domain/time';
+import { monthDays, weekDays } from '../../domain/time';
 import { buildIndex } from '../../domain/planning';
 import type { CellView } from '../../domain/planning';
 import { currentAssignments } from '../../domain/usage';
@@ -17,21 +16,25 @@ import type { Employee } from '../../data/types';
 import PlanningToolbar from './PlanningToolbar';
 import WeekGrid from './WeekGrid';
 import MobileDayList from './MobileDayList';
+import MonthGrid from './MonthGrid';
+import MobileMonth from './MobileMonth';
 import CellPanel from './CellPanel';
 import DayPanel from './DayPanel';
 import AssignModelDialog from './AssignModelDialog';
 import PublishDialog from './PublishDialog';
+import DraftStatus from './DraftStatus';
 import { usePlanningUi } from './usePlanningUi';
 
 export default function PlanningPage() {
   const isMobile = useIsMobile();
+  const wide = useIsWideDesktop();
   const { shifts, schedule, absences, employees, assignments } = useAppStore();
   const ui = usePlanningUi();
-  const { weekStart, selection, paintId, search, filters, set } = ui;
-  const [view, setView] = useState<'week' | 'month'>('week');
+  const { view, weekStart, month, selection, paintId, search, filters, set } = ui;
 
   const idx = useMemo(() => buildIndex({ shifts, schedule, absences }), [shifts, schedule, absences]);
-  const days = weekDays(weekStart);
+  const days = view === 'month' ? monthDays(month) : weekDays(weekStart);
+  const lastDay = days[days.length - 1];
   const drafts = schedule.filter((e) => e.status === 'draft').length;
   const assigned = new Set(currentAssignments(assignments).map((a) => a.employeeId));
   const withoutPlanning = employees.filter((e) => !assigned.has(e.id));
@@ -57,64 +60,99 @@ export default function PlanningPage() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  useEffect(() => {
+    // Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z): undo / redo planning edits, except while typing or in a dialog.
+    const onKey = (ev: KeyboardEvent) => {
+      if (!(ev.ctrlKey || ev.metaKey) || ev.altKey) return;
+      const k = ev.key.toLowerCase();
+      const redo = k === 'y' || (k === 'z' && ev.shiftKey);
+      if (k !== 'z' && !redo) return;
+      const t = ev.target as HTMLElement | null;
+      if (t?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
+      ev.preventDefault();
+      const store = useAppStore.getState();
+      if (redo) store.redo(); else store.undo();
+    };
+    // A paint drag is one undo step: the batch ends when the pointer is released.
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerup', endHistoryBatch);
+    window.addEventListener('keyup', endHistoryBatch);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerup', endHistoryBatch);
+      window.removeEventListener('keyup', endHistoryBatch);
+    };
+  }, []);
+
   const openCell = (emp: Employee, date: string) => set({ selection: { type: 'cell', employeeId: emp.id, date } });
   const paint = (emp: Employee, date: string, v: CellView) => {
-    if (!paintId) return;
+    // Leave days and days outside the contract can't be painted (the mobile lists rely on this too).
+    if (!paintId || v.kind === 'leave' || v.kind === 'outOfContract') return;
     const already = paintId === REST ? v.kind === 'rest' : v.kind === 'shift' && v.shifts.length === 1 && v.shifts[0].id === paintId;
-    if (!already) useAppStore.getState().setDay(emp.id, date, paintId === REST ? { kind: 'rest', shiftIds: [] } : { kind: 'shift', shiftIds: [paintId] });
+    if (already) return;
+    beginHistoryBatch();
+    useAppStore.getState().setDay(emp.id, date, paintId === REST ? { kind: 'rest', shiftIds: [] } : { kind: 'shift', shiftIds: [paintId] });
   };
   const close = () => set({ selection: null });
   const paintShift = shifts.find((s) => s.id === paintId);
-  const panelOpen = !!selection && !isMobile;
+  const onDay = (d: string) => set({ selection: { type: 'day', date: d }, paintId: null });
+  const onMobileCell = (emp: Employee, date: string, v: CellView) => (paintId ? paint(emp, date, v) : openCell(emp, date));
+  const grid = isMobile
+    ? (view === 'month'
+      ? <MobileMonth employees={visible} days={days} idx={idx} onDay={onDay} onCell={onMobileCell} />
+      : <MobileDayList employees={visible} days={days} idx={idx} onDay={onDay} onCell={onMobileCell} />)
+    : (view === 'month'
+      ? <MonthGrid employees={visible} days={days} idx={idx} onCell={openCell} onPaint={paint} onDay={onDay} />
+      : <WeekGrid employees={visible} days={days} idx={idx} onCell={openCell} onPaint={paint} onDay={onDay} />);
+  // From 1440px the panel docks next to the page (the sidebar collapses to make room);
+  // below, it floats over the grid so the header and toolbar keep their layout.
+  const panelOpen = !!selection && wide;
+  const setPanelDocked = useUiStore((s) => s.setPanelDocked);
+  useEffect(() => { setPanelDocked(panelOpen); }, [panelOpen, setPanelDocked]);
+  useEffect(() => () => setPanelDocked(false), [setPanelDocked]);
 
   return (
-    <Box sx={{ pr: panelOpen ? `${SIDE_PANEL_WIDTH - 16}px` : 0, transition: 'padding 200ms' }}>
+    <Box>
       <PageHeader
         title="Planning"
         actions={(
           <>
-            <Button variant="outlined" startIcon={<CalendarPlus01 />} onClick={() => set({ assign: { open: true, key: Date.now() } })}>Affecter un modèle</Button>
+            {!isMobile && <DraftStatus short={!wide || panelOpen} />}
+            <Button variant="outlined" startIcon={<CalendarPlus01 />} sx={{ flex: isMobile ? 1 : 'none', whiteSpace: 'nowrap', ...(isMobile && { px: 3 }) }} onClick={() => set({ assign: { open: true, key: Date.now() } })}>Affecter un modèle</Button>
             <Button variant="contained" startIcon={<Send01 />} disabled={!drafts} onClick={() => set({ publishOpen: true })} sx={{ flex: isMobile ? 1 : 'none' }}>
-              Publier{drafts ? ` (${drafts})` : ''}
+              Publier
             </Button>
+            {isMobile && <DraftStatus />}
           </>
         )}
       />
-      <PlanningToolbar employees={employees} withoutPlanning={withoutPlanning.length} view={view} onView={setView} />
+      <PlanningToolbar employees={employees} withoutPlanning={withoutPlanning.length} />
 
-      {view === 'month' ? <Placeholder text="La vue Mois est bientôt disponible. Utilisez la vue Semaine pour tester les parcours." /> : (
-        <>
-          <Box sx={{ border: 1, borderColor: paintId ? brand.focus : 'grey.200', borderRadius: '12px', p: isMobile ? 3 : 4, mb: 4, transition: 'border-color 150ms' }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, mb: 2 }}>
-              <Typography variant="subtitle2">Affecter un horaire</Typography>
-              {paintShift && (
-                <Button size="small" variant="text" startIcon={<XClose />} onClick={() => set({ paintId: null })}>Terminer</Button>
-              )}
-            </Box>
-            <ShiftPalette shifts={shifts.filter((s) => s.active && !s.archived)} value={paintId} onChange={(id) => set({ paintId: id, selection: null })} visible={isMobile ? 2 : 6} compact={isMobile} />
-            {paintShift && (
-              <Typography variant="caption" sx={{ display: 'block', mt: 2, color: 'brand.text' }}>
-                Mode affectation : « {paintShift.name} ». {isMobile ? 'Touchez' : 'Cliquez ou glissez sur'} les cellules pour l’affecter en brouillon. Échap pour terminer.
-              </Typography>
-            )}
-          </Box>
-          {isMobile
-            ? <MobileDayList employees={visible} days={days} idx={idx} onDay={(d) => set({ selection: { type: 'day', date: d } })}
-                onCell={(emp, date, v) => (paintId ? paint(emp, date, v) : openCell(emp, date))} />
-            : <WeekGrid employees={visible} days={days} idx={idx} onCell={openCell} onPaint={paint} onDay={(d) => set({ selection: { type: 'day', date: d }, paintId: null })} />}
-        </>
-      )}
+      <Box sx={{ border: 1, borderColor: paintId ? brand.focus : 'grey.200', borderRadius: '12px', p: isMobile ? 3 : '12px 16px', mb: isMobile ? 4 : 6, transition: 'border-color 150ms' }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, mb: 2 }}>
+          <Typography variant="subtitle2">Affecter un horaire</Typography>
+          {paintShift && (
+            <Button size="small" variant="text" startIcon={<XClose />} onClick={() => set({ paintId: null })}>Terminer</Button>
+          )}
+        </Box>
+        <ShiftPalette shifts={shifts.filter((s) => s.active && !s.archived)} value={paintId} onChange={(id) => set({ paintId: id, selection: null })} visible={isMobile ? 2 : !wide || panelOpen ? 5 : 6} compact={isMobile} />
+        {paintShift && (
+          <Typography variant="caption" sx={{ display: 'block', mt: 2, color: 'brand.text' }}>
+            Mode affectation : « {paintShift.name} ». {isMobile ? 'Touchez les cellules pour l’affecter en brouillon, puis « Terminer ».' : 'Cliquez ou glissez sur les cellules pour l’affecter en brouillon. Échap pour terminer.'}
+          </Typography>
+        )}
+      </Box>
+      {grid}
 
       <CellPanel
         employee={selection?.type === 'cell' ? employees.find((e) => e.id === selection.employeeId) ?? null : null}
         date={selection?.date ?? ''}
         idx={idx}
-        until={days[6]}
+        until={lastDay}
         onClose={close}
-        onViewDay={() => selection && set({ selection: { type: 'day', date: selection.date } })}
       />
       <DayPanel date={selection?.type === 'day' ? selection.date : null} employees={visible} idx={idx} onClose={close} />
-      <AssignModelDialog key={ui.assign.key} open={ui.assign.open} initialStart={ui.assign.startDate} until={days[6]} onClose={() => set({ assign: { ...ui.assign, open: false } })} />
+      <AssignModelDialog key={ui.assign.key} open={ui.assign.open} initialStart={ui.assign.startDate} until={lastDay} onClose={() => set({ assign: { ...ui.assign, open: false } })} />
       <PublishDialog open={ui.publishOpen} onClose={() => set({ publishOpen: false })} />
     </Box>
   );

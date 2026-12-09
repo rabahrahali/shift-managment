@@ -13,7 +13,7 @@ export default function EmployeeAvatar({ name, size = 40 }: { name: string; size
   return (
     <Avatar
       sx={{
-        width: size, height: size, fontSize: size >= 40 ? 14 : 12, fontWeight: 600, flexShrink: 0,
+        width: size, height: size, fontSize: size >= 64 ? 24 : size >= 40 ? 14 : 12, fontWeight: 600, flexShrink: 0,
         bgcolor: c.bg, color: c.text, border: `1px solid ${c.border}`,
       }}
     >

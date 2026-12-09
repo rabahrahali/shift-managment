@@ -12,7 +12,7 @@ export default function SearchField({ value, onChange, placeholder, sx }: Props)
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       inputProps={{ 'aria-label': placeholder }}
-      sx={sx}
+      sx={[{ '& .MuiOutlinedInput-root': { height: 40 }, '& input': { textOverflow: 'ellipsis' } }, ...(Array.isArray(sx) ? sx : [sx])]}
       InputProps={{
         startAdornment: (
           <InputAdornment position="start" sx={{ color: 'grey.500', '& svg': { width: 20, height: 20 } }}>

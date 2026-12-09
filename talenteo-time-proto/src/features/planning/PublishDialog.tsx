@@ -108,6 +108,16 @@ export default function PublishDialog({ open, onClose }: Props) {
     return min ? fmtDuration(min) : '';
   };
 
+  const summary = (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: isMobile ? 3 : 4 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: isMobile ? 2 : 3, maxWidth: isMobile ? 'none' : 400 }}>
+        <HeadcountTile label="Employés" value={groups.length} />
+        <HeadcountTile label="Jours modifiés" value={drafts.length} />
+      </Box>
+      <SearchField value={search} onChange={setSearch} placeholder="Rechercher un employé" sx={{ maxWidth: isMobile ? 'none' : 320 }} />
+    </Box>
+  );
+
   return (
     <ResponsiveDialog
       open={open}
@@ -116,30 +126,23 @@ export default function PublishDialog({ open, onClose }: Props) {
       title="Publier les modifications"
       description="Vérifiez les changements avant de les rendre visibles aux employés."
       width={960}
-      headerExtra={(
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4, pb: 4 }}>
-          <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 3, maxWidth: isMobile ? 'none' : 400 }}>
-            <HeadcountTile label="Employés" value={groups.length} />
-            <HeadcountTile label="Jours modifiés" value={drafts.length} />
-          </Box>
-          <SearchField value={search} onChange={setSearch} placeholder="Rechercher un employé" sx={{ maxWidth: isMobile ? 'none' : 320 }} />
-        </Box>
-      )}
+      headerExtra={isMobile ? undefined : <Box sx={{ pb: 4 }}>{summary}</Box>}
       footer={(
         <>
           {!isMobile && <Typography variant="body2" color="text.secondary" sx={{ mr: 'auto' }}>{n} / {drafts.length} sélectionnée{n > 1 ? 's' : ''}</Typography>}
           <FormControlLabel
             control={<Checkbox size="small" checked={notify} onChange={(_, c) => setNotify(c)} />}
             label={<Typography variant="body2">Notifier les employés concernés</Typography>}
-            sx={{ mr: isMobile ? 'auto' : 2, width: isMobile ? '100%' : 'auto' }}
+            sx={{ mr: isMobile ? 'auto' : 2, width: isMobile ? '100%' : 'auto', ...(isMobile && { mt: -1, mb: -1 }) }}
           />
           <Button variant="outlined" onClick={onClose} sx={{ flex: isMobile ? 1 : 'none' }}>Fermer</Button>
-          <Button variant="contained" disabled={!n} onClick={submit} sx={{ flex: isMobile ? 1 : 'none' }}>
-            Publier {plural(n, 'modification')}
+          <Button variant="contained" disabled={!n} onClick={submit} sx={{ flex: isMobile ? 1 : 'none', whiteSpace: 'nowrap' }}>
+            Publier
           </Button>
         </>
       )}
     >
+      {isMobile && <Box sx={{ mb: 4 }}>{summary}</Box>}
       {!drafts.length ? (
         <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 10 }}>Aucune modification à publier.</Typography>
       ) : (

@@ -20,7 +20,7 @@ export default function PageHeader({ title, crumbs, actions }: Props) {
   const back = [...trail].reverse().find((c) => c.to);
 
   return (
-    <Box sx={{ mb: isMobile ? 4 : 6 }}>
+    <Box sx={{ mb: isMobile ? 4 : 8 }}>
       {isMobile ? (
         back && (
           <Link component={RouterLink} to={back.to!} underline="none"

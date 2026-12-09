@@ -38,7 +38,7 @@ export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay 
   const someChecked = !allChecked && employees.some((e) => checked.includes(e.id));
 
   const stickySx = { position: 'sticky', left: 0, zIndex: 2, bgcolor: 'background.paper', borderRight: `1px solid ${gray[200]}` } as const;
-  const th = { height: 56, px: 2, borderBottom: `1px solid ${gray[200]}`, textAlign: 'left', fontSize: 12, fontWeight: 500, color: 'grey.600', whiteSpace: 'nowrap' } as const;
+  const th = { height: 56, px: 2, borderBottom: `1px solid ${gray[200]}`, textAlign: 'left', fontSize: 12, fontWeight: 600, color: 'grey.500', whiteSpace: 'nowrap' } as const;
 
   return (
     <Box sx={{ border: 1, borderColor: 'grey.200', borderRadius: '12px', overflow: 'hidden', bgcolor: 'background.paper' }}>
@@ -64,7 +64,7 @@ export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay 
                 return (
                   <Box component="th" key={d} onClick={() => onDay(d)} tabIndex={0} aria-label={`Voir la journée du ${dayjs(d).format('dddd D MMMM')}`}
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onDay(d); } }}
-                    sx={{ ...th, cursor: 'pointer', borderLeft: `1px solid ${gray[100]}`, '&:focus-visible': { outline: `2px solid ${brand.focus}`, outlineOffset: -2 }, bgcolor: active ? brandTint : 'background.paper', borderBottom: active ? `2px solid ${brand.focus}` : th.borderBottom, '&:hover': { bgcolor: brandTint } }}>
+                    sx={{ ...th, cursor: 'pointer', borderLeft: `1px solid ${gray[100]}`, '&:focus-visible': { outline: `2px solid ${brand.focus}`, outlineOffset: -2 }, bgcolor: active ? brandTint : 'background.paper', '&:hover': { bgcolor: brandTint } }}>
                     <Box sx={{ color: today ? 'brand.text' : 'grey.700', fontWeight: today ? 600 : 500 }}>{fmtDayHeader(d)}</Box>
                     <Box sx={{ color: today ? 'brand.text' : 'grey.500', fontWeight: 400 }}>{today ? 'Aujourd’hui' : isWeekend(d) ? 'Week-end' : ' '}</Box>
                   </Box>

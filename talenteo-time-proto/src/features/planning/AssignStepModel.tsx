@@ -1,13 +1,32 @@
-import { Box, ButtonBase, MenuItem, Radio, TextField, Typography } from '@mui/material';
+import { Box, ButtonBase, MenuItem, TextField, Typography } from '@mui/material';
+import { Moon01 } from '@untitled-ui/icons-react';
 import ShiftChip from '../../components/ShiftChip';
-import { RestIcon } from '../../components/ShiftPalette';
 import { useIsMobile } from '../../hooks/useIsMobile';
-import { brand } from '../../theme';
+import { brand, status } from '../../theme';
 import { fmtDate, fmtDuration } from '../../domain/time';
 import { modelStats } from '../../domain/modelStats';
 import { REST } from '../../data/types';
 import type { PlanningModel, Shift } from '../../data/types';
+import { dayCode } from './assignForm';
 import type { AssignForm } from './assignForm';
+
+/** Shift code (or Repos) of one cycle day, as shown in the cycle-day cards and step 3. */
+export function CycleDayChip({ model, day, shifts, wide, label = true }: { model: PlanningModel; day: number; shifts: Shift[]; wide?: boolean; label?: boolean }) {
+  const v = model.days[day - 1];
+  const s = v && v !== REST ? shifts.find((x) => x.id === v) : undefined;
+  const fill = wide ? { width: '100%', justifyContent: 'flex-start', px: 2, height: 28 } : {};
+  if (s) return <ShiftChip size="compact" code={s.code} color={s.color} sx={fill} />;
+  return (
+    <Box component="span" aria-label="Repos" sx={{
+      display: 'inline-flex', alignItems: 'center', gap: 1, minWidth: 28, height: 22, px: 1.5, borderRadius: '6px',
+      border: 1, borderColor: 'grey.200', bgcolor: 'grey.50', color: 'grey.600', fontSize: 12, fontWeight: 500, ...fill,
+    }}>
+      <Moon01 width={14} height={14} />
+      {label && 'Repos'}
+    </Box>
+  );
+}
+
 
 interface Props { form: AssignForm; set: (p: Partial<AssignForm>) => void; models: PlanningModel[]; shifts: Shift[]; errors: Partial<Record<'startDate' | 'endDate', string>> }
 
@@ -15,61 +34,48 @@ interface Props { form: AssignForm; set: (p: Partial<AssignForm>) => void; model
 export default function AssignStepModel({ form, set, models, shifts, errors }: Props) {
   const isMobile = useIsMobile();
   const model = models.find((m) => m.id === form.modelId);
-  const byId = new Map(shifts.map((s) => [s.id, s]));
-  const dayCode = (i: number) => { const d = model?.days[i]; return d === REST ? 'Repos' : byId.get(d ?? '')?.code ?? '—'; };
-
-  const radioCard = (value: AssignForm['anchor'], title: string, text: string) => {
-    const on = form.anchor === value;
-    return (
-      <ButtonBase onClick={() => set({ anchor: value })} sx={{ flex: 1, alignItems: 'flex-start', justifyContent: 'flex-start', gap: 2, p: 4, textAlign: 'left', borderRadius: '12px', border: on ? `2px solid ${brand.focus}` : '1px solid', borderColor: on ? brand.focus : 'grey.200', m: on ? 0 : '1px' }}>
-        <Radio checked={on} size="small" sx={{ p: 0, mt: '2px' }} inputProps={{ 'aria-label': title }} />
-        <Box>
-          <Typography variant="body2" sx={{ fontWeight: 500, color: 'grey.700' }}>{title}</Typography>
-          <Typography variant="body2" color="text.secondary">{text}</Typography>
-        </Box>
-      </ButtonBase>
-    );
-  };
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <TextField select label="Modèle de planning *" value={form.modelId} onChange={(e) => set({ modelId: e.target.value, firstCycleDay: 1 })} fullWidth
-        helperText={model ? `Cycle de ${model.cycleDays} jours · ${fmtDuration(modelStats(model.days, shifts).weeklyMin)} par semaine en moyenne` : ' '}>
+        helperText={model ? `Cycle de ${model.cycleDays} jours · ${fmtDuration(modelStats(model.days, shifts).weeklyMin)} par semaine en moyenne.` : ' '}>
         {models.map((m) => <MenuItem key={m.id} value={m.id}>{m.name}</MenuItem>)}
       </TextField>
 
-      <Box>
-        <Typography variant="subtitle2" sx={{ mb: 2 }}>Période</Typography>
-        <Box sx={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: 3 }}>
-          {radioCard('commonDate', 'Date commune', 'Une même date s’applique à tous.')}
-          {radioCard('hireDate', 'Date de recrutement', 'Début à la date d’embauche.')}
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Typography variant="subtitle2">Période</Typography>
+        <Box sx={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 3 }}>
+          <TextField type="date" label="Date de début *" value={form.startDate} onChange={(e) => set({ startDate: e.target.value })} error={!!errors.startDate} helperText={errors.startDate} />
+          <TextField type="date" label="Date de fin" value={form.endDate} onChange={(e) => set({ endDate: e.target.value })} error={!!errors.endDate} helperText={errors.endDate} />
         </Box>
-      </Box>
-
-      <Box sx={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 3 }}>
-        <TextField type="date" label="Date de début *" value={form.startDate} onChange={(e) => set({ startDate: e.target.value })} error={!!errors.startDate} helperText={errors.startDate} />
-        <TextField type="date" label="Date de fin" value={form.endDate} onChange={(e) => set({ endDate: e.target.value })} error={!!errors.endDate} helperText={errors.endDate ?? 'Facultative'} />
+        <Box sx={{ p: 4, borderRadius: '12px', border: `1px solid ${status.blueLight.border}`, bgcolor: status.blueLight.bg }}>
+          <Typography variant="body2" sx={{ color: 'grey.700' }}>
+            Les employés recrutés après la date de début commenceront à leur date de recrutement. Ils seront listés à l’étape 3.
+          </Typography>
+        </Box>
       </Box>
 
       {model && (
         <Box>
-          <Typography variant="subtitle2" sx={{ mb: 2 }}>Premier jour du cycle</Typography>
-          <Box role="radiogroup" aria-label="Premier jour du cycle" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }}>
-            {model.days.map((d, i) => {
+          <Typography variant="subtitle2" sx={{ mb: 3 }}>Premier jour du cycle</Typography>
+          <Box role="radiogroup" aria-label="Premier jour du cycle" sx={{ display: 'grid', gridTemplateColumns: `repeat(${isMobile ? 4 : 7}, minmax(0, 1fr))`, gap: 2 }}>
+            {model.days.map((_, i) => {
               const on = form.firstCycleDay === i + 1;
-              const s = d && d !== REST ? byId.get(d) : undefined;
               return (
-                <ButtonBase key={i} role="radio" aria-checked={on} aria-label={`Jour ${i + 1}`} onClick={() => set({ firstCycleDay: i + 1 })}
-                  sx={{ borderRadius: '8px', p: '3px', border: `2px solid ${on ? brand.focus : 'transparent'}` }}>
-                  {s ? <ShiftChip size="compact" code={s.code} color={s.color} /> : <RestIcon />}
+                <ButtonBase key={i} role="radio" aria-checked={on} aria-label={`Jour ${i + 1} · ${dayCode(model, i + 1, shifts)}`} onClick={() => set({ firstCycleDay: i + 1 })}
+                  sx={{
+                    flexDirection: 'column', alignItems: 'stretch', gap: 2, p: on ? '7px' : 2, borderRadius: '8px', textAlign: 'left',
+                    border: on ? `2px solid ${brand.focus}` : '1px solid', borderColor: on ? brand.focus : 'grey.200',
+                    '&:hover': { bgcolor: on ? undefined : 'grey.50' },
+                  }}>
+                  <Typography variant="caption" sx={{ color: 'grey.700' }}>Jour {i + 1}</Typography>
+                  <CycleDayChip model={model} day={i + 1} shifts={shifts} wide label={!isMobile} />
                 </ButtonBase>
               );
             })}
           </Box>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>
-            {form.anchor === 'commonDate'
-              ? `Le jour ${form.firstCycleDay} (${dayCode(form.firstCycleDay - 1)}) tombera le ${form.startDate ? fmtDate(form.startDate, 'DD/MM/YYYY') : '—'}. Choisissez un autre jour pour décaler le cycle.`
-              : `Pour chaque employé, le jour ${form.firstCycleDay} (${dayCode(form.firstCycleDay - 1)}) correspond à sa date de recrutement. Le planning est généré à partir du ${form.startDate ? fmtDate(form.startDate, 'DD/MM/YYYY') : '—'}.`}
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 3 }}>
+            Le jour {form.firstCycleDay} ({dayCode(model, form.firstCycleDay, shifts)}) tombera le {form.startDate ? fmtDate(form.startDate, 'DD/MM/YYYY') : '—'}. Choisissez un autre jour pour décaler le cycle.
           </Typography>
         </Box>
       )}

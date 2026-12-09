@@ -7,7 +7,7 @@ import { navItems } from './navItems';
 import type { NavItem } from './navItems';
 import ResetDataButton from './ResetDataButton';
 
-export const SIDEBAR_WIDTH = 272;
+export const SIDEBAR_WIDTH = 296;
 export const SIDEBAR_COLLAPSED_WIDTH = 68;
 
 interface Props { collapsed?: boolean; onToggle?: () => void; onNavigate?: () => void }

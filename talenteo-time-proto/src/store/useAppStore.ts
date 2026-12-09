@@ -24,6 +24,19 @@ export interface ApplyModelInput {
   keepManual: boolean;
 }
 
+type Snapshot = Pick<AppData, 'schedule' | 'assignments'>;
+interface HistoryState { past: Snapshot[]; future: Snapshot[]; batching: boolean; batchRecorded: boolean }
+const HISTORY_LIMIT = 50;
+
+/**
+ * Undo / redo of planning edits. Session only (not persisted): after a reload the drafts stay
+ * but there is nothing to undo. A batch (one paint drag, one assignment) is a single step.
+ */
+export const usePlanningHistory = create<HistoryState>(() => ({ past: [], future: [], batching: false, batchRecorded: false }));
+export const beginHistoryBatch = () => { if (!usePlanningHistory.getState().batching) usePlanningHistory.setState({ batching: true, batchRecorded: false }); };
+export const endHistoryBatch = () => usePlanningHistory.setState({ batching: false, batchRecorded: false });
+const clearHistory = () => usePlanningHistory.setState({ past: [], future: [] });
+
 const uid = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
 
 interface AppState extends AppData {
@@ -43,6 +56,10 @@ interface AppState extends AppData {
   setDays: (cells: { employeeId: string; date: string }[], next: DayValue) => void;
   applyModel: (input: ApplyModelInput) => number;
   publish: (entryIds: string[]) => void;
+  /** Every draft goes back to its last published value. */
+  discardDrafts: () => void;
+  undo: () => void;
+  redo: () => void;
 }
 
 /** Bump when the seed or the data shape changes: stored data is then replaced by the seed. */
@@ -50,9 +67,16 @@ const DATA_VERSION = 3;
 
 export const useAppStore = create<AppState>()(
   persist(
-    (set, get) => ({
+    (set, get) => {
+      const record = () => {
+        const h = usePlanningHistory.getState();
+        if (h.batching && h.batchRecorded) return;
+        const { schedule, assignments } = get();
+        usePlanningHistory.setState({ past: [...h.past, { schedule, assignments }].slice(-HISTORY_LIMIT), future: [], batchRecorded: h.batching });
+      };
+      return {
       ...createSeed(),
-      reset: () => set(createSeed()),
+      reset: () => { clearHistory(); set(createSeed()); },
 
       saveShift: (input) => {
         const prev = input.id ? get().shifts.find((s) => s.id === input.id) : undefined;
@@ -88,15 +112,16 @@ export const useAppStore = create<AppState>()(
       deleteModel: (id) => set((s) => ({ models: s.models.filter((m) => m.id !== id) })),
 
       setDay: (employeeId, date, next) => get().setDays([{ employeeId, date }], next),
-      setDays: (cells, next) => set((s) => {
+      setDays: (cells, next) => { record(); set((s) => {
         const byId = new Map(s.schedule.map((e) => [e.id, e]));
         for (const c of cells) {
           const id = entryId(c.employeeId, c.date);
           byId.set(id, draftChange(byId.get(id), c.employeeId, c.date, next, CURRENT_USER, true));
         }
         return { schedule: [...byId.values()] };
-      }),
+      }); },
       applyModel: (p) => {
+        record();
         const { models, employees, schedule } = get();
         const model = models.find((m) => m.id === p.modelId)!;
         const byId = new Map(schedule.map((e) => [e.id, e]));
@@ -123,15 +148,42 @@ export const useAppStore = create<AppState>()(
         set({ schedule: [...byId.values()], assignments });
         return changed;
       },
-      publish: (ids) => set((s) => {
+      publish: (ids) => { clearHistory(); set((s) => {
         const set_ = new Set(ids);
         return {
           schedule: s.schedule.map((e) => (set_.has(e.id) && e.status === 'draft'
             ? { ...e, status: 'published' as const, previous: undefined }
             : e)),
         };
-      }),
-    }),
+      }); },
+      discardDrafts: () => {
+        clearHistory();
+        set((s) => ({
+          schedule: s.schedule.flatMap((e) => {
+            if (e.status !== 'draft') return [e];
+            if (!e.previous || e.previous.kind === 'unplanned') return [];
+            return [{ ...e, ...e.previous, status: 'published' as const, previous: undefined, manual: undefined }];
+          }),
+        }));
+      },
+      undo: () => {
+        const h = usePlanningHistory.getState();
+        const prev = h.past[h.past.length - 1];
+        if (!prev) return;
+        const { schedule, assignments } = get();
+        usePlanningHistory.setState({ past: h.past.slice(0, -1), future: [...h.future, { schedule, assignments }] });
+        set(prev);
+      },
+      redo: () => {
+        const h = usePlanningHistory.getState();
+        const next = h.future[h.future.length - 1];
+        if (!next) return;
+        const { schedule, assignments } = get();
+        usePlanningHistory.setState({ future: h.future.slice(0, -1), past: [...h.past, { schedule, assignments }] });
+        set(next);
+      },
+    };
+    },
     {
       name: 'talenteo-time-proto',
       version: DATA_VERSION,

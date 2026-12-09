@@ -15,6 +15,8 @@ interface Props {
   onConfirm: () => void;
   confirmTone?: 'primary' | 'error';
   cancelLabel?: string;
+  /** Desktop width in px (default 400). */
+  width?: number;
 }
 
 const tones = {
@@ -23,24 +25,26 @@ const tones = {
   brand: { bg: brand.bg, fg: brand.text },
 };
 
-/** Small centred confirmation (archive, delete, blocked delete). Buttons stack on mobile. */
+/** Small confirmation (archive, delete, discard…): centred on desktop; on mobile it sits at the bottom with stacked buttons. */
 export default function ConfirmDialog({
-  open, onClose, icon, tone = 'error', title, text, confirmLabel, onConfirm, confirmTone = 'primary', cancelLabel = 'Annuler',
+  open, onClose, icon, tone = 'error', title, text, confirmLabel, onConfirm, confirmTone = 'primary', cancelLabel = 'Annuler', width = 400,
 }: Props) {
   const isMobile = useIsMobile();
   const t = tones[tone];
   return (
-    <Dialog open={open} onClose={onClose} maxWidth={false} PaperProps={{ sx: { width: 400, maxWidth: 'calc(100vw - 32px)', m: 4 } }}>
+    <Dialog open={open} onClose={onClose} maxWidth={false}
+      sx={isMobile ? { '& .MuiDialog-container': { alignItems: 'flex-end' } } : undefined}
+      PaperProps={{ sx: { width, maxWidth: 'calc(100vw - 32px)', m: 4 } }}>
       <Box sx={{ p: isMobile ? 4 : 6 }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 4 }}>
-          <Box sx={{ width: 40, height: 40, borderRadius: '10px', bgcolor: t.bg, color: t.fg, display: 'grid', placeItems: 'center', '& svg': { width: 20, height: 20 } }}>
+          <Box sx={{ width: 48, height: 48, borderRadius: '10px', bgcolor: t.bg, color: t.fg, display: 'grid', placeItems: 'center', '& svg': { width: 24, height: 24 } }}>
             {icon}
           </Box>
           <IconButton onClick={onClose} aria-label="Fermer" sx={{ mt: -2, mr: -2 }}><XClose /></IconButton>
         </Box>
-        <Typography variant="h3" sx={{ mb: 1 }}>{title}</Typography>
+        <Typography variant="h3" sx={{ mb: 1, fontSize: 18, lineHeight: '28px' }}>{title}</Typography>
         <Typography variant="body2" color="text.secondary">{text}</Typography>
-        <Box sx={{ display: 'flex', flexDirection: isMobile ? 'column-reverse' : 'row', gap: 3, mt: 6 }}>
+        <Box sx={{ display: 'flex', flexDirection: isMobile ? 'column-reverse' : 'row', gap: 3, mt: isMobile ? 6 : '52px' }}>
           <Button variant="outlined" fullWidth onClick={onClose}>{cancelLabel}</Button>
           <Button
             variant="contained"

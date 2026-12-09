@@ -5,7 +5,7 @@ import { Minus, Plus } from '@untitled-ui/icons-react';
 import PageHeader from '../../components/AppShell/PageHeader';
 import ShiftPalette from '../../components/ShiftPalette';
 import { toast } from '../../components/toast';
-import { useIsMobile } from '../../hooks/useIsMobile';
+import { useIsCompactDesktop, useIsMobile, useIsPhone } from '../../hooks/useIsMobile';
 import { useAppStore } from '../../store/useAppStore';
 import { emptyDaysMessage, modelStats } from '../../domain/modelStats';
 import { modelHeadcount, plural } from '../../domain/usage';
@@ -21,6 +21,9 @@ export default function ModelEditorPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  const isPhone = useIsPhone();
+  const compact = useIsCompactDesktop();
+  const stacked = isMobile || compact; // summary under the cycle
   const { shifts, models, assignments } = useAppStore();
   const existing = models.find((m) => m.id === id);
   const source = models.find((m) => m.id === params.get('from')); // "Dupliquer"
@@ -77,7 +80,7 @@ export default function ModelEditorPage() {
         crumbs={[{ label: 'Gestion du temps' }, { label: 'Modèles de planning', to: '/modeles' }, { label: title }]}
         actions={<><Button variant="outlined" onClick={() => navigate('/modeles')}>Annuler</Button><Button variant="contained" onClick={save}>Enregistrer</Button></>}
       />
-      <Box sx={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(0, 1fr) 340px', gap: 6, alignItems: 'start' }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: stacked ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) 340px', gap: 6, alignItems: 'start' }}>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
           <Box sx={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: 4 }}>
             <TextField label="Nom du modèle *" value={name} onChange={(e) => { setName(e.target.value); setNameError(''); }} error={!!nameError} helperText={nameError} placeholder="Ex. Rotation 2 équipes" sx={{ flex: 1 }} />
@@ -98,7 +101,7 @@ export default function ModelEditorPage() {
           </Box>
 
           <Box>
-            {!isMobile && <Typography variant="h3" sx={{ mb: 3 }}>Cycle de {days.length} jours</Typography>}
+            {!isPhone && <Typography variant="h3" sx={{ mb: 3 }}>Cycle de {days.length} jours</Typography>}
             <CycleBuilder days={days} shifts={shifts} invalid={invalid} painting={!!paint} onDayClick={clickDay} onCopyWeek1={copyWeek1} />
           </Box>
         </Box>

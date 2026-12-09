@@ -90,3 +90,22 @@ export const fmtDayHeader = (d: string) => {
   const s = dayjs(d).format('ddd D MMM').replace(/^(\p{L}+)\./u, '$1');
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
+
+// ---- Months ----
+/** First day of the month containing `d`. */
+export const startOfMonth = (d: string) => dayjs(d).startOf('month').format('YYYY-MM-DD');
+/** Sunday of the week containing `d` (weeks run Sunday → Saturday). */
+export const sundayOf = (d: string) => dayjs(d).day(0).format('YYYY-MM-DD');
+export const addMonths = (d: string, n: number) => dayjs(d).add(n, 'month').startOf('month').format('YYYY-MM-DD');
+/** Every date of the month starting at `month` (YYYY-MM-01). */
+export const monthDays = (month: string) => daysBetween(month, dayjs(month).endOf('month').format('YYYY-MM-DD'));
+/** "Novembre 2026" */
+export const fmtMonth = (month: string) => {
+  const s = dayjs(month).format('MMMM YYYY');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
+/** Public holidays (Algeria) inside the prototype's data range. */
+export const HOLIDAYS: Record<string, string> = {
+  '2026-11-01': 'Fête de la Révolution',
+};

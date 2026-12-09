@@ -5,14 +5,14 @@ import ThemeToggle from './ThemeToggle';
 
 interface Props { isMobile: boolean; onMenu: () => void }
 
-export const TOPBAR_HEIGHT = 64;
+export const TOPBAR_HEIGHT = 72;
 
 export default function TopBar({ isMobile, onMenu }: Props) {
   return (
     <Box
       component="header"
       sx={{
-        height: TOPBAR_HEIGHT, flexShrink: 0, display: 'flex', alignItems: 'center', gap: isMobile ? 0 : 2,
+        height: isMobile ? 64 : TOPBAR_HEIGHT, flexShrink: 0, display: 'flex', alignItems: 'center', gap: isMobile ? 0 : 2,
         px: isMobile ? 4 : 8, borderBottom: 1, borderColor: 'grey.200', bgcolor: 'background.paper',
         position: 'sticky', top: 0, zIndex: (t) => t.zIndex.appBar,
       }}

@@ -1,16 +1,27 @@
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Box, Drawer } from '@mui/material';
-import { useIsMobile } from '../../hooks/useIsMobile';
+import { useIsCompactDesktop, useIsMobile } from '../../hooks/useIsMobile';
 import { useUiStore } from '../../store/useUiStore';
 import Sidebar, { SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH } from './Sidebar';
 import TopBar from './TopBar';
+import { SIDE_PANEL_WIDTH } from '../SidePanel';
 
 export default function AppShell() {
   const isMobile = useIsMobile();
-  const { sidebarCollapsed, toggleSidebar } = useUiStore();
+  const { sidebarCollapsed, toggleSidebar, panelDocked } = useUiStore();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const width = sidebarCollapsed ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_WIDTH;
+  // Between 769 and 1279px the sidebar starts collapsed to leave room for the content.
+  // Expanding it there lasts for the session only; the saved preference is for wide screens.
+  const compact = useIsCompactDesktop();
+  const [compactOpen, setCompactOpen] = useState(false);
+  // While a side panel is docked (planning), the sidebar collapses too; expanding it lasts until the panel closes.
+  const [dockOpen, setDockOpen] = useState(false);
+  const [wasDocked, setWasDocked] = useState(panelDocked);
+  if (wasDocked !== panelDocked) { setWasDocked(panelDocked); setDockOpen(false); }
+  const collapsed = compact ? !compactOpen : panelDocked ? !dockOpen : sidebarCollapsed;
+  const toggle = compact ? () => setCompactOpen((o) => !o) : panelDocked ? () => setDockOpen((o) => !o) : toggleSidebar;
+  const width = collapsed ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_WIDTH;
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100dvh' }}>
@@ -26,12 +37,12 @@ export default function AppShell() {
             borderRight: 1, borderColor: 'grey.200', transition: 'width 150ms ease', overflow: 'hidden',
           }}
         >
-          <Sidebar collapsed={sidebarCollapsed} onToggle={toggleSidebar} />
+          <Sidebar collapsed={collapsed} onToggle={toggle} />
         </Box>
       )}
-      <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+      <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', pr: panelDocked ? `${SIDE_PANEL_WIDTH}px` : 0, transition: 'padding 200ms' }}>
         <TopBar isMobile={isMobile} onMenu={() => setDrawerOpen(true)} />
-        <Box component="main" sx={{ flex: 1, minWidth: 0, px: isMobile ? 4 : 8, pt: isMobile ? 5 : 6, pb: 10 }}>
+        <Box component="main" sx={{ flex: 1, minWidth: 0, px: isMobile ? 4 : 8, pt: isMobile ? 5 : 8, pb: 10 }}>
           <Outlet />
         </Box>
       </Box>

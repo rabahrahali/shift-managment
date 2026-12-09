@@ -22,7 +22,7 @@ interface Props {
 
 /**
  * Right-hand panel on desktop (docked next to the calendar, or modal with a scrim).
- * On mobile it becomes a bottom sheet.
+ * On mobile it slides in from the right over a scrim, leaving a 24px strip of the page visible.
  */
 export default function SidePanel({
   open, onClose, header, headerStart, footer, children, modal = false, width = SIDE_PANEL_WIDTH,
@@ -31,7 +31,7 @@ export default function SidePanel({
 
   const content = (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
-      <Box sx={{ px: isMobile ? 4 : 6, pt: isMobile ? 3 : 5, pb: 2, flexShrink: 0 }}>
+      <Box sx={{ px: isMobile ? 4 : 6, pt: isMobile ? 4 : 5, pb: 2, flexShrink: 0 }}>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
           {headerStart}
           <Box sx={{ flex: 1, minWidth: 0 }}>{!headerStart && header}</Box>
@@ -39,7 +39,7 @@ export default function SidePanel({
         </Box>
         {headerStart && header && <Box sx={{ mt: 3 }}>{header}</Box>}
       </Box>
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: isMobile ? 4 : 6, pb: 6, pt: 2 }}>{children}</Box>
+      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: isMobile ? 4 : 6, pb: 6, pt: 4 }}>{children}</Box>
       {footer && (
         <Box sx={{ flexShrink: 0, borderTop: 1, borderColor: 'grey.200', px: isMobile ? 4 : 6, py: 4, display: 'flex', justifyContent: 'flex-end', gap: 3 }}>
           {footer}
@@ -48,27 +48,13 @@ export default function SidePanel({
     </Box>
   );
 
-  if (isMobile) {
-    return (
-      <Drawer
-        anchor="bottom"
-        open={open}
-        onClose={onClose}
-        PaperProps={{ sx: { height: 'calc(100dvh - 64px)', borderRadius: '16px 16px 0 0', overflow: 'hidden' } }}
-      >
-        <Box sx={{ width: 36, height: 4, borderRadius: 999, bgcolor: 'grey.300', mx: 'auto', mt: 2, flexShrink: 0 }} />
-        {content}
-      </Drawer>
-    );
-  }
-
   return (
     <Drawer
       anchor="right"
       open={open}
       onClose={onClose}
-      variant={modal ? 'temporary' : 'persistent'}
-      PaperProps={{ sx: { width, borderLeft: 1, borderColor: 'grey.200', boxShadow: shadows.xl } }}
+      variant={modal || isMobile ? 'temporary' : 'persistent'}
+      PaperProps={{ sx: { width: isMobile ? 'calc(100vw - 24px)' : width, borderLeft: 1, borderColor: 'grey.200', boxShadow: shadows.xl } }}
     >
       {content}
     </Drawer>

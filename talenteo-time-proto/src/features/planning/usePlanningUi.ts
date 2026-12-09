@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { TODAY } from '../../domain/time';
+import { TODAY, startOfMonth } from '../../domain/time';
 
 export type Selection = { type: 'cell'; employeeId: string; date: string } | { type: 'day'; date: string } | null;
 
@@ -7,7 +7,9 @@ export interface Filters { site: string; department: string; team: string; witho
 
 /** Planning screen UI state (not persisted). */
 interface PlanningUi {
+  view: 'week' | 'month';
   weekStart: string; // Sunday
+  month: string; // YYYY-MM-01, for the month view
   mobileDay: string;
   selection: Selection;
   paintId: string | null; // shift id (or REST) used to paint cells
@@ -20,7 +22,9 @@ interface PlanningUi {
 }
 
 export const usePlanningUi = create<PlanningUi>((set) => ({
+  view: 'week',
   weekStart: TODAY,
+  month: startOfMonth(TODAY),
   mobileDay: TODAY,
   selection: null,
   paintId: null,

@@ -64,7 +64,7 @@ export default function ResponsiveDialog({
         anchor="bottom"
         open={open}
         onClose={onClose}
-        PaperProps={{ role: 'dialog', 'aria-modal': true, 'aria-labelledby': titleId, sx: { height: 'calc(100dvh - 64px)', borderRadius: '16px 16px 0 0', overflow: 'hidden' } }}
+        PaperProps={{ role: 'dialog', 'aria-modal': true, 'aria-labelledby': titleId, sx: { height: 'calc(100dvh - 64px)', borderRadius: '16px 16px 0 0', overflow: 'hidden', width: '100%', maxWidth: 640, mx: 'auto' } }}
       >
         <Box sx={{ width: 36, height: 4, borderRadius: 999, bgcolor: 'grey.300', mx: 'auto', mt: 2, flexShrink: 0 }} />
         {content}

@@ -17,7 +17,7 @@ interface Props {
 }
 
 const pillSx = (on: boolean) => ({
-  display: 'inline-flex', alignItems: 'center', gap: 2, height: 36, pl: 1.5, pr: 3, borderRadius: '8px',
+  display: 'inline-flex', alignItems: 'center', gap: 2, height: 32, pl: 1, pr: 3, borderRadius: '8px',
   border: on ? `2px solid ${brand.focus}` : '1px solid', borderColor: on ? brand.focus : 'grey.300', m: on ? 0 : '1px',
   bgcolor: 'background.paper', fontSize: 14, fontWeight: 500, color: 'grey.700', whiteSpace: 'nowrap', boxShadow: shadows.xs,
   '&:hover': { bgcolor: 'grey.50' },

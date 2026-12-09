@@ -19,7 +19,7 @@ Stack: Vite, React 18, TypeScript, MUI v6, react-router-dom, zustand (persist), 
 
 | Route | Screen |
 | --- | --- |
-| `/planning` | Weekly planning: grid, cell panel, day panel, paint mode, rest alerts, assign a model, publish |
+| `/planning` | Planning by week or month: grid, cell panel, day panel, paint mode, rest alerts, assign a model, publish |
 | `/modeles` | Planning models (Actifs / Archivés tabs) |
 | `/modeles/nouveau` | Create a model (`?from=<id>` duplicates one) |
 | `/modeles/:id` | Edit a model |
@@ -34,6 +34,16 @@ Stack: Vite, React 18, TypeScript, MUI v6, react-router-dom, zustand (persist), 
   - Sofiane, 18 Nov: Après-midi → Matin. This causes the rest conflict.
   - Rachid, 17 Nov: Non planifié → Matin.
 - **Réinitialiser les données** at the bottom of the sidebar restores the seed.
+
+## Screen sizes
+
+| Width | Layout |
+| --- | --- |
+| < 600 px (phone) | Menu in a drawer, day list instead of the week grid, bottom sheets, 2-column model cycle |
+| 600–768 px (tablet) | Same as phone, with the full 7-column model cycle |
+| 769–1279 px (small laptop) | Sidebar collapsed by default, model summary under the cycle, planning panels float over the grid |
+| 1280–1439 px (desktop) | Full layout as in Figma; planning panels float over the grid |
+| ≥ 1440 px (wide) | Planning panels dock beside the page and the sidebar collapses while they are open |
 
 ## Dark mode
 
@@ -66,4 +76,4 @@ Add `?fail=1` to any URL. Every save, delete, archive, assignment and publish th
 - Click a **day header** to open the day panel: staffing, absentees, alerts, and assigning a shift or a model to the day.
 - Click a shift in **Affecter un horaire** to enter paint mode, then click or drag over cells. Press **Escape** or **Terminer** to stop.
 - Tick employees in the grid, then **Affecter un modèle → Employés cochés dans le planning** targets only them.
-- The **Mois** view is not built yet. It shows a placeholder.
+- **Mois** shows the whole month: one column per day with the shift code, monthly hours against the target (weekly hours × 52 / 12, prorated to the contract), and a ⚑ on public holidays. On mobile it is a calendar: dots mark days with unplanned employees (orange), rest conflicts (red) and absences (green); tap a day to see its employees and alerts, tap it again for the day panel.

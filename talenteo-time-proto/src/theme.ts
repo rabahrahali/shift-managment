@@ -176,12 +176,16 @@ export const theme = createTheme({
         root: { borderRadius: 8, padding: '10px 14px', gap: 4, '&:focus-visible': { boxShadow: focusRing } },
         sizeSmall: { padding: '8px 12px' },
         containedPrimary: { boxShadow: shadows.xs, '&:hover': { backgroundColor: brand.hover }, '&.Mui-disabled': { backgroundColor: gray[100], color: gray[400] } },
+        // Outlined: 1px less padding so every button is 40px (36px small) with its border.
         outlined: {
+          padding: '9px 13px', '&.MuiButton-sizeSmall': { padding: '7px 11px' },
           borderColor: gray[300], color: gray[700], backgroundColor: white, boxShadow: shadows.xs,
           '&:hover': { borderColor: gray[300], backgroundColor: gray[50] },
         },
         text: { color: gray[600], '&:hover': { backgroundColor: gray[50] } },
-        startIcon: { marginRight: 2, '& svg': { width: 20, height: 20 } },
+        // Block icons: inline SVGs sit on the text baseline and add 2px to the button height.
+        startIcon: { marginRight: 2, '& svg': { width: 20, height: 20, display: 'block' } },
+        endIcon: { marginLeft: 2, '& svg': { width: 20, height: 20, display: 'block' } },
       },
     },
     MuiIconButton: {
@@ -193,6 +197,8 @@ export const theme = createTheme({
         root: {
           borderRadius: 8, backgroundColor: white, boxShadow: shadows.xs, fontSize: 16,
           '& .MuiOutlinedInput-notchedOutline': { borderColor: gray[300] },
+          // Labels sit above the field: never open a notch in the outline (displayEmpty selects force one).
+          '& .MuiOutlinedInput-notchedOutline legend': { maxWidth: '0.01px' },
           '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: gray[300] },
           '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: brand.focus, borderWidth: 1 },
           '&.Mui-focused': { boxShadow: focusRing },
@@ -216,7 +222,7 @@ export const theme = createTheme({
     MuiTableCell: {
       styleOverrides: {
         root: { padding: '0 16px', borderColor: gray[200], fontSize: 14, color: gray[600] },
-        head: { height: 44, fontSize: 12, fontWeight: 500, color: gray[600], backgroundColor: white },
+        head: { height: 44, fontSize: 12, fontWeight: 600, color: gray[500], backgroundColor: white },
       },
     },
     MuiDialog: { styleOverrides: { paper: { borderRadius: 12, boxShadow: shadows.xl, backgroundImage: 'none' } } },

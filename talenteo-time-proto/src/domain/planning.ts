@@ -59,6 +59,14 @@ export const weekHours = (idx: PlanningIndex, emp: Employee, days: string[]) => 
   return { worked, target };
 };
 
+/** Hours for a month: target = weekly hours × 52 / 12, prorated by the days under contract. */
+export const monthHours = (idx: PlanningIndex, emp: Employee, days: string[]) => {
+  const worked = days.reduce((sum, d) => sum + workingShifts(idx, emp, d).reduce((s, x) => s + workedMin(x), 0), 0);
+  const inContract = days.filter((d) => !isOutOfContract(emp, d)).length;
+  const target = Math.round(((emp.weeklyHours * 60 * 52) / 12) * (inContract / days.length));
+  return { worked, target };
+};
+
 // ---- Rest time ----
 export interface PlanningAlert { employeeId: string; date: string; title: string; message: string; tone: 'warning' | 'error' }
 
