@@ -26,7 +26,7 @@ export default function DayEmployeeList({ employees, day, idx, onCell }: Props) 
           <Box key={emp.id} sx={{ display: 'flex', alignItems: 'center', gap: 3, px: 3, py: 1.5, borderBottom: 1, borderColor: 'grey.200', '&:last-of-type': { borderBottom: 0 } }}>
             <Checkbox sx={{ p: 0 }} checked={checked.includes(emp.id)} inputProps={{ 'aria-label': `Sélectionner ${emp.name}` }}
               onChange={() => set({ checked: checked.includes(emp.id) ? checked.filter((x) => x !== emp.id) : [...checked, emp.id] })} />
-            <EmployeeAvatar name={emp.name} size={32} />
+            <EmployeeAvatar name={emp.name} src={emp.avatarUrl} size={32} />
             <Box sx={{ minWidth: 0, flex: 1 }}>
               <Typography variant="body2" sx={{ fontWeight: 500 }} noWrap>{emp.name}</Typography>
               <Typography variant="body2" color="text.secondary" noWrap>{emp.role} · {emp.team}</Typography>

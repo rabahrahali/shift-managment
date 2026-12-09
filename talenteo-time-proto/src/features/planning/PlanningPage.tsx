@@ -153,23 +153,24 @@ export default function PlanningPage() {
         transition: 'border-color 150ms, box-shadow 150ms', boxShadow: pending ? focusRing : 'none',
         ...(pending && { animation: 'tal-bar-pulse 1.2s ease-out 2', '@keyframes tal-bar-pulse': { '0%': { boxShadow: '0 0 0 0 var(--tal-brand-ring)' }, '60%': { boxShadow: '0 0 0 8px var(--tal-brand-ring)' }, '100%': { boxShadow: focusRing } } }),
       }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, mb: 2 }}>
-          <Typography variant="subtitle2">Affecter un horaire</Typography>
+        {/* Fixed-height title row: entering or leaving paint mode never moves the layout. */}
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, height: 20, mb: 2 }}>
+          <Typography variant="subtitle2" noWrap sx={{ minWidth: 0 }}>
+            Affecter un horaire
+            {pending && (
+              <Box component="span" sx={{ fontWeight: 500, color: 'brand.text' }}>
+                {' '}· {pendingName}, {fmtDate(pending.date, 'ddd D MMM')}
+              </Box>
+            )}
+          </Typography>
           {(paintShift || pending) && (
-            <Button size="small" variant="text" startIcon={<XClose />} onClick={() => set({ paintId: null, pending: null })}>{pending ? 'Annuler' : 'Terminer'}</Button>
+            <Button size="small" variant="outlined" startIcon={<XClose />} onClick={() => set({ paintId: null, pending: null })}
+              sx={{ flexShrink: 0, height: 32, py: 0, px: '10px', my: '-6px', fontSize: 14, color: 'grey.700', borderColor: 'grey.300', bgcolor: 'background.paper', '& .MuiButton-startIcon svg': { width: 16, height: 16 } }}>
+              {pending ? 'Annuler' : 'Terminer'}
+            </Button>
           )}
         </Box>
         <ShiftPalette shifts={shifts.filter((s) => s.active && !s.archived)} value={paintId} onChange={pickShift} visible={isMobile ? 2 : !wide || panelOpen ? 5 : 6} compact={isMobile} />
-        {pending && (
-          <Typography variant="caption" sx={{ display: 'block', mt: 2, color: 'brand.text' }}>
-            Choisissez un horaire pour {pendingName} le {fmtDate(pending.date, 'dddd D MMMM')}.
-          </Typography>
-        )}
-        {paintShift && (
-          <Typography variant="caption" sx={{ display: 'block', mt: 2, color: 'brand.text' }}>
-            Mode affectation : « {paintShift.name} ». {isMobile ? 'Touchez les cellules pour l’affecter en brouillon, puis « Terminer ».' : 'Cliquez ou glissez sur les cellules pour l’affecter en brouillon. Échap pour terminer.'}
-          </Typography>
-        )}
       </Box>
       {grid}
       {paintShift && !isMobile && <PaintCursor key={paintShift.id} shift={paintShift} />}

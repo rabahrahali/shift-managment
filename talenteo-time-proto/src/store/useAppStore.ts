@@ -63,7 +63,7 @@ interface AppState extends AppData {
 }
 
 /** Bump when the seed or the data shape changes: stored data is then replaced by the seed. */
-const DATA_VERSION = 3;
+const DATA_VERSION = 4;
 
 export const useAppStore = create<AppState>()(
   persist(
@@ -187,7 +187,15 @@ export const useAppStore = create<AppState>()(
     {
       name: 'talenteo-time-proto',
       version: DATA_VERSION,
-      migrate: () => createSeed() as AppState, // any older shape: start again from the seed
+      migrate: (persisted, version) => {
+        // v3 → v4 only adds employee photos: keep the user's data, copy the seed's avatarUrl.
+        if (version === 3 && persisted && typeof persisted === 'object') {
+          const state = persisted as AppState;
+          const photos = new Map(createSeed().employees.map((e) => [e.id, e.avatarUrl]));
+          return { ...state, employees: state.employees.map((e) => ({ ...e, avatarUrl: e.avatarUrl ?? photos.get(e.id) })) };
+        }
+        return createSeed() as AppState; // any older shape: start again from the seed
+      },
     },
   ),
 );

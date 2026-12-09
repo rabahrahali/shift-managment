@@ -65,13 +65,13 @@ export const seedModels: PlanningModel[] = [
 const alger = { site: 'Siège Alger', department: 'Production', team: 'Atelier A' };
 const blida = { site: 'Blida', department: 'Logistique', team: 'Entrepôt' };
 export const seedEmployees: Employee[] = [
-  { id: 'e1', name: 'Karim Benali', role: 'Opérateur', ...alger, matricule: 'TAL-0142', hireDate: '2021-03-01', weeklyHours: 40 },
-  { id: 'e2', name: 'Sofiane Haddad', role: 'Opérateur', ...alger, matricule: 'TAL-0187', hireDate: '2022-09-12', weeklyHours: 40 },
-  { id: 'e3', name: 'Amina Bouzid', role: 'Contrôleuse qualité', ...alger, matricule: 'TAL-0203', hireDate: '2023-01-16', weeklyHours: 40 },
-  { id: 'e4', name: 'Yacine Merabet', role: 'Opérateur', ...alger, matricule: 'TAL-0251', hireDate: '2024-05-06', weeklyHours: 40 },
-  { id: 'e5', name: 'Nadia Cherif', role: 'Magasinière', ...blida, matricule: 'TAL-0098', hireDate: '2019-11-04', weeklyHours: 37.5 },
-  { id: 'e6', name: 'Rachid Toumi', role: 'Cariste', ...blida, matricule: 'TAL-0312', hireDate: '2026-11-02', weeklyHours: 40 },
-  { id: 'e7', name: 'Lyes Hamidi', role: 'Cariste', ...blida, matricule: 'TAL-0276', hireDate: '2025-06-01', contractEnd: '2026-11-18', weeklyHours: 37.5 },
+  { id: 'e1', avatarUrl: `${import.meta.env.BASE_URL}avatars/e1.jpg`, name: 'Karim Benali', role: 'Opérateur', ...alger, matricule: 'TAL-0142', hireDate: '2021-03-01', weeklyHours: 40 },
+  { id: 'e2', avatarUrl: `${import.meta.env.BASE_URL}avatars/e2.jpg`, name: 'Sofiane Haddad', role: 'Opérateur', ...alger, matricule: 'TAL-0187', hireDate: '2022-09-12', weeklyHours: 40 },
+  { id: 'e3', avatarUrl: `${import.meta.env.BASE_URL}avatars/e3.jpg`, name: 'Amina Bouzid', role: 'Contrôleuse qualité', ...alger, matricule: 'TAL-0203', hireDate: '2023-01-16', weeklyHours: 40 },
+  { id: 'e4', avatarUrl: `${import.meta.env.BASE_URL}avatars/e4.jpg`, name: 'Yacine Merabet', role: 'Opérateur', ...alger, matricule: 'TAL-0251', hireDate: '2024-05-06', weeklyHours: 40 },
+  { id: 'e5', avatarUrl: `${import.meta.env.BASE_URL}avatars/e5.jpg`, name: 'Nadia Cherif', role: 'Magasinière', ...blida, matricule: 'TAL-0098', hireDate: '2019-11-04', weeklyHours: 37.5 },
+  { id: 'e6', avatarUrl: `${import.meta.env.BASE_URL}avatars/e6.jpg`, name: 'Rachid Toumi', role: 'Cariste', ...blida, matricule: 'TAL-0312', hireDate: '2026-11-02', weeklyHours: 40 },
+  { id: 'e7', avatarUrl: `${import.meta.env.BASE_URL}avatars/e7.jpg`, name: 'Lyes Hamidi', role: 'Cariste', ...blida, matricule: 'TAL-0276', hireDate: '2025-06-01', contractEnd: '2026-11-18', weeklyHours: 37.5 },
 ];
 
 const assign = (id: string, employeeId: string, modelId: string, firstCycleDay = 1): ModelAssignment =>

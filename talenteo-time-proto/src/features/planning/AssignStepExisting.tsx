@@ -23,7 +23,7 @@ const dash = <Box component="span" sx={{ color: 'grey.400' }}>—</Box>;
 
 const person = (e: Employee) => (
   <Box sx={{ display: 'flex', gap: 3, alignItems: 'center', minWidth: 0 }}>
-    <EmployeeAvatar name={e.name} size={40} />
+    <EmployeeAvatar name={e.name} src={e.avatarUrl} size={40} />
     <Box sx={{ minWidth: 0 }}>
       <Typography variant="body2" sx={{ fontWeight: 500, color: 'grey.900' }} noWrap>{e.name}</Typography>
       <Typography variant="body2" color="text.secondary">{e.matricule}</Typography>

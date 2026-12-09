@@ -73,7 +73,7 @@ export default function CellPanel({ employee, date, idx, until, onClose }: Props
       footer={<Button variant="outlined" onClick={onClose}>Fermer</Button>}
     >
       <Box sx={{ display: 'flex', gap: isMobile ? 3 : 5, alignItems: 'flex-start', border: 1, borderColor: 'grey.200', borderRadius: '12px', p: 4 }}>
-        <EmployeeAvatar name={employee.name} size={isMobile ? 48 : 72} />
+        <EmployeeAvatar name={employee.name} src={employee.avatarUrl} size={isMobile ? 48 : 72} />
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
             <Typography noWrap sx={{ fontSize: isMobile ? 18 : 20, lineHeight: isMobile ? '28px' : '30px', fontWeight: 600, color: 'grey.900' }}>{employee.name}</Typography>

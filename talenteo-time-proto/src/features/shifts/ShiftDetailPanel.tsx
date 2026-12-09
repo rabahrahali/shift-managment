@@ -103,7 +103,7 @@ export default function ShiftDetailPanel({ shiftId, ids, onNavigate, onClose, on
             {total === 0 && <Typography variant="body2" color="text.secondary">Cet horaire n’est utilisé dans aucun modèle affecté.</Typography>}
             {assigned.map(({ employee, model, since }) => (
               <Box key={`${employee.id}-${model.id}`} sx={{ display: 'flex', gap: 3, p: 4, border: 1, borderColor: 'grey.200', borderRadius: '12px' }}>
-                <EmployeeAvatar name={employee.name} />
+                <EmployeeAvatar name={employee.name} src={employee.avatarUrl} />
                 <Box sx={{ minWidth: 0 }}>
                   <Typography variant="subtitle2">{employee.name}</Typography>
                   <Typography variant="body2" color="text.secondary">{employee.role} · {employee.team}</Typography>

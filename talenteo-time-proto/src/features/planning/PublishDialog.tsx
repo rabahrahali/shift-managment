@@ -162,7 +162,7 @@ export default function PublishDialog({ open, onClose }: Props) {
                     onClick={() => setToggled((t) => (t.includes(emp.id) ? t.filter((x) => x !== emp.id) : [...t, emp.id]))}>
                     {open ? <ChevronDown width={16} height={16} /> : <ChevronRight width={16} height={16} />}
                   </IconButton>
-                  <EmployeeAvatar name={emp.name} size={32} />
+                  <EmployeeAvatar name={emp.name} src={emp.avatarUrl} size={32} />
                   <Box sx={{ minWidth: 0, flex: 1 }}>
                     <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>{emp.name}</Typography>
                     <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>{emp.role} · {emp.team}</Typography>

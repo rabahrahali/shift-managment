@@ -102,7 +102,7 @@ export default function MonthGrid({ employees, days, idx, onCell, onPaint, onDay
                   <Box component="td" sx={{ ...stickySx, pl: 4, pr: 2, height: 52 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
                       <Checkbox sx={{ p: 0 }} checked={checked.includes(emp.id)} onChange={() => set({ checked: toggle(checked, emp.id) })} inputProps={{ 'aria-label': `Sélectionner ${emp.name}` }} />
-                      <EmployeeAvatar name={emp.name} size={28} />
+                      <EmployeeAvatar name={emp.name} src={emp.avatarUrl} size={28} />
                       <Box sx={{ minWidth: 0 }}>
                         <Typography variant="body2" sx={{ fontWeight: 500, color: 'grey.900' }} noWrap>{emp.name}</Typography>
                         <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>{emp.role} · {emp.team}</Typography>
