@@ -24,7 +24,7 @@ const paintable = (v: CellView) => v.kind !== 'leave' && v.kind !== 'outOfContra
 
 /** Week grid: sticky employee column, one column per day, hours column */
 export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay }: Props) {
-  const { selection, paintId, checked, set } = usePlanningUi();
+  const { selection, pending, paintId, checked, set } = usePlanningUi();
   const painting = useRef(false);
   useEffect(() => {
     const stop = () => { painting.current = false; };
@@ -96,11 +96,11 @@ export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay 
                           </Box>
                         </Box>
                         {cells.map(({ date, view, span }) => {
-                          const selected = selection?.type === 'cell' && selection.employeeId === emp.id && date === selection.date;
+                          const selected = (selection?.type === 'cell' && selection.employeeId === emp.id && date === selection.date) || (pending?.employeeId === emp.id && pending.date === date);
                           const canPaint = !!paintId && paintable(view);
                           return (
                             <Box
-                              component="td" key={date} colSpan={span} data-cell={`${emp.id}_${date}`} tabIndex={0}
+                              component="td" key={date} colSpan={span} data-cell={`${emp.id}_${date}`} data-paint={paintId ? (canPaint ? 'ok' : 'no') : undefined} tabIndex={0}
                               aria-label={`${emp.name}, ${dayjs(date).format('dddd D MMMM')}`}
                               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (paintId) { if (canPaint) onPaint(emp, date, view); } else onCell(emp, date, view); } }}
                               onMouseDown={() => { if (canPaint) { painting.current = true; onPaint(emp, date, view); } }}

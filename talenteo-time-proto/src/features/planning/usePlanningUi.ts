@@ -13,6 +13,8 @@ interface PlanningUi {
   mobileDay: string;
   selection: Selection;
   paintId: string | null; // shift id (or REST) used to paint cells
+  /** Empty cell whose + was clicked: the assignment bar is highlighted until a shift is picked for it. */
+  pending: { employeeId: string; date: string } | null;
   search: string;
   filters: Filters;
   checked: string[]; // employee ids
@@ -28,6 +30,7 @@ export const usePlanningUi = create<PlanningUi>((set) => ({
   mobileDay: TODAY,
   selection: null,
   paintId: null,
+  pending: null,
   search: '',
   filters: { site: '', department: '', team: '', withoutPlanning: false },
   checked: [],
