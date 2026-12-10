@@ -1,6 +1,11 @@
 import { Avatar, Box, Divider, IconButton, Tooltip, Typography } from '@mui/material';
 import { DotsGrid, HelpCircle, Menu01 } from '@untitled-ui/icons-react';
+import { useLocation } from 'react-router-dom';
 import { aiGradient } from '../../theme';
+import { useAppStore } from '../../store/useAppStore';
+import { ME_ID } from '../../features/me/myDay';
+import EmployeeAvatar from '../EmployeeAvatar';
+import { isEmployeePath } from './navItems';
 import ThemeToggle from './ThemeToggle';
 
 interface Props { isMobile: boolean; onMenu: () => void }
@@ -8,6 +13,9 @@ interface Props { isMobile: boolean; onMenu: () => void }
 export const TOPBAR_HEIGHT = 72;
 
 export default function TopBar({ isMobile, onMenu }: Props) {
+  // In "Mon espace" the signed-in person is the employee, not the planner.
+  const me = useAppStore((s) => s.employees.find((e) => e.id === ME_ID));
+  const employeeSpace = isEmployeePath(useLocation().pathname) && !!me;
   return (
     <Box
       component="header"
@@ -34,7 +42,7 @@ export default function TopBar({ isMobile, onMenu }: Props) {
         eTalent.
       </Typography>
       <Divider orientation="vertical" flexItem sx={{ my: 4, mx: isMobile ? 1.5 : 1 }} />
-      <Avatar sx={{ width: isMobile ? 32 : 36, height: isMobile ? 32 : 36, flexShrink: 0, fontSize: 14, fontWeight: 600, bgcolor: 'brand.bg', color: 'brand.text' }}>SK</Avatar>
+      {employeeSpace ? <EmployeeAvatar name={me.name} src={me.avatarUrl} size={isMobile ? 32 : 36} /> : <Avatar sx={{ width: isMobile ? 32 : 36, height: isMobile ? 32 : 36, flexShrink: 0, fontSize: 14, fontWeight: 600, bgcolor: 'brand.bg', color: 'brand.text' }}>SK</Avatar>}
     </Box>
   );
 }

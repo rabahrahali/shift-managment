@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
-import { Box, ButtonBase, Collapse, IconButton, Tooltip, Typography } from '@mui/material';
-import { Building07, ChevronDown, ChevronSelectorVertical, LayoutLeft, Settings01 } from '@untitled-ui/icons-react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Box, ButtonBase, Collapse, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Tooltip, Typography } from '@mui/material';
+import { Building07, Check, ChevronDown, ChevronSelectorVertical, LayoutLeft, Settings01, UserCircle } from '@untitled-ui/icons-react';
 import { aiGradient, shadows } from '../../theme';
-import { navItems } from './navItems';
+import { employeeNavItems, isEmployeePath, navItems } from './navItems';
 import type { NavItem } from './navItems';
 import ResetDataButton from './ResetDataButton';
 
@@ -20,6 +20,12 @@ const itemSx = (active: boolean, collapsed: boolean) => ({
   '& svg': { width: 20, height: 20, color: active ? 'brand.text' : 'grey.500', flexShrink: 0 },
 });
 
+type Space = 'manager' | 'employee';
+const spaces = {
+  manager: { label: 'Mon entreprise', hint: 'Gérer les plannings de l’équipe', icon: Building07, home: '/planning' },
+  employee: { label: 'Mon espace', hint: 'Voir mon planning', icon: UserCircle, home: '/mon-planning' },
+} as const;
+
 const ItemIcon = ({ icon }: { icon: NavItem['icon'] }) =>
   icon === 'ai'
     ? <Box sx={{ width: 18, height: 18, mx: '1px', borderRadius: '50%', background: aiGradient, flexShrink: 0 }} />
@@ -27,7 +33,15 @@ const ItemIcon = ({ icon }: { icon: NavItem['icon'] }) =>
 
 export default function Sidebar({ collapsed = false, onToggle, onNavigate }: Props) {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const [timeOpen, setTimeOpen] = useState(true);
+  const [spaceAnchor, setSpaceAnchor] = useState<HTMLElement | null>(null);
+  const space: Space = isEmployeePath(pathname) ? 'employee' : 'manager';
+  const SpaceIcon = spaces[space].icon;
+  const switchSpace = (k: Space) => {
+    setSpaceAnchor(null);
+    if (k !== space) { navigate(spaces[k].home); onNavigate?.(); }
+  };
 
   return (
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', px: collapsed ? 3 : 4, py: 5, gap: 5 }}>
@@ -43,22 +57,52 @@ export default function Sidebar({ collapsed = false, onToggle, onNavigate }: Pro
         )}
       </Box>
 
-      {/* Company switcher (visual only) */}
+      {/* Space switcher: "Mon entreprise" (manager) ↔ "Mon espace" (employee) */}
       <ButtonBase
-        onClick={collapsed ? onToggle : undefined}
+        onClick={(e) => setSpaceAnchor(e.currentTarget)}
+        aria-haspopup="menu"
+        aria-expanded={!!spaceAnchor}
+        aria-label={collapsed ? `Espace : ${spaces[space].label}` : undefined}
         sx={{
-          ...itemSx(false, collapsed), border: 1, borderColor: 'grey.200', boxShadow: shadows.xs, py: 2.5,
-          justifyContent: collapsed ? 'center' : 'space-between',
+          ...itemSx(false, collapsed), border: 1, borderColor: 'grey.200', boxShadow: shadows.xs, py: 2.5, bgcolor: 'background.paper',
+          justifyContent: collapsed ? 'center' : 'space-between', '&:hover': { bgcolor: 'grey.50' },
         }}
       >
         <Box sx={{ display: 'flex', gap: 3, alignItems: 'center' }}>
-          <Building07 />{!collapsed && 'Mon entreprise'}
+          <SpaceIcon />{!collapsed && spaces[space].label}
         </Box>
         {!collapsed && <ChevronSelectorVertical />}
       </ButtonBase>
+      <Menu
+        anchorEl={spaceAnchor} open={!!spaceAnchor} onClose={() => setSpaceAnchor(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        slotProps={{ paper: { sx: { mt: 1, width: collapsed ? 240 : spaceAnchor?.clientWidth, minWidth: 240 } } }}
+      >
+        {(Object.keys(spaces) as Space[]).map((k) => {
+          const S = spaces[k];
+          return (
+            <MenuItem key={k} selected={k === space} onClick={() => switchSpace(k)} sx={{ gap: 3, py: 2.5 }}>
+              <ListItemIcon sx={{ minWidth: 0, color: 'grey.500', '& svg': { width: 20, height: 20 } }}><S.icon /></ListItemIcon>
+              <ListItemText primary={S.label} secondary={S.hint} slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 600, color: 'grey.700' } }, secondary: { sx: { fontSize: 12 } } }} />
+              {k === space && <Box component={Check} sx={{ width: 20, height: 20, color: 'brand.text', flexShrink: 0 }} />}
+            </MenuItem>
+          );
+        })}
+      </Menu>
 
       <Box component="nav" sx={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-        {navItems.map((item) => {
+        {space === 'employee' && employeeNavItems.map((item) => {
+          const active = !!item.to && pathname.startsWith(item.to);
+          const button = item.to ? (
+            <ButtonBase component={NavLink} to={item.to} onClick={onNavigate} sx={itemSx(active, collapsed)} aria-current={active ? 'page' : undefined}>
+              <ItemIcon icon={item.icon} />{!collapsed && item.label}
+            </ButtonBase>
+          ) : (
+            <ButtonBase sx={itemSx(false, collapsed)}><ItemIcon icon={item.icon} />{!collapsed && item.label}</ButtonBase>
+          );
+          return <Box key={item.label}>{collapsed ? <Tooltip title={item.label} placement="right">{button}</Tooltip> : button}</Box>;
+        })}
+        {space === 'manager' && navItems.map((item) => {
           const isTime = !!item.children;
           const active = isTime && item.children!.some((c) => pathname.startsWith(c.to));
           const button = (
