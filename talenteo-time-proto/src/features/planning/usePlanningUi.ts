@@ -13,7 +13,7 @@ interface PlanningUi {
   mobileDay: string;
   selection: Selection;
   paintId: string | null; // shift id (or REST) used to paint cells
-  /** Empty cell whose + was clicked: the assignment bar is highlighted until a shift is picked for it. */
+  /** Empty cell whose + was clicked: the shift select opens until a shift is picked for it. */
   pending: { employeeId: string; date: string } | null;
   search: string;
   filters: Filters;
@@ -24,7 +24,8 @@ interface PlanningUi {
 }
 
 export const usePlanningUi = create<PlanningUi>((set) => ({
-  view: 'week',
+  // The week / month choice is remembered between visits.
+  view: localStorage.getItem('talenteo-planning-view') === 'month' ? 'month' : 'week',
   weekStart: TODAY,
   month: startOfMonth(TODAY),
   mobileDay: TODAY,

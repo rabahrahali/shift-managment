@@ -1,13 +1,12 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { Box, Button, Typography } from '@mui/material';
-import { CalendarPlus01, Send01, XClose } from '@untitled-ui/icons-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Box, Button } from '@mui/material';
+import { CalendarPlus01, Send01 } from '@untitled-ui/icons-react';
 import PageHeader from '../../components/AppShell/PageHeader';
-import ShiftPalette from '../../components/ShiftPalette';
+import ShiftSelect from '../../components/ShiftSelect';
 import { useIsMobile, useIsWideDesktop } from '../../hooks/useIsMobile';
 import { useUiStore } from '../../store/useUiStore';
 import { beginHistoryBatch, endHistoryBatch, useAppStore } from '../../store/useAppStore';
-import { brand, focusRing } from '../../theme';
-import { fmtDate, monthDays, weekDays } from '../../domain/time';
+import { monthDays, weekDays } from '../../domain/time';
 import { buildIndex } from '../../domain/planning';
 import type { CellView } from '../../domain/planning';
 import { currentAssignments } from '../../domain/usage';
@@ -32,7 +31,7 @@ export default function PlanningPage() {
   const { shifts, schedule, absences, employees, assignments } = useAppStore();
   const ui = usePlanningUi();
   const { view, weekStart, month, selection, paintId, pending, search, filters, set } = ui;
-  const barRef = useRef<HTMLDivElement>(null);
+  const [selectOpen, setSelectOpen] = useState(false);
 
   const idx = useMemo(() => buildIndex({ shifts, schedule, absences }), [shifts, schedule, absences]);
   const days = view === 'month' ? monthDays(month) : weekDays(weekStart);
@@ -86,12 +85,12 @@ export default function PlanningPage() {
     };
   }, []);
 
-  // The + of an empty cell points to the assignment bar instead of opening the panel:
+  // The + of an empty cell opens the shift select instead of the panel:
   // the shift picked next is assigned to that cell, then paint mode continues.
   const openCell = (emp: Employee, date: string, v?: CellView) => {
     if (v?.kind === 'unplanned') {
       set({ pending: { employeeId: emp.id, date }, selection: null, paintId: null });
-      barRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      setSelectOpen(true);
       return;
     }
     set({ selection: { type: 'cell', employeeId: emp.id, date }, pending: null });
@@ -104,7 +103,8 @@ export default function PlanningPage() {
     }
     set({ paintId: id, selection: null, pending: null });
   };
-  const pendingName = pending && employees.find((e) => e.id === pending.employeeId)?.name;
+  // Closing the list without a pick cancels the pending cell.
+  const onSelectOpen = (o: boolean) => { setSelectOpen(o); if (!o && usePlanningUi.getState().pending) set({ pending: null }); };
   const paint = (emp: Employee, date: string, v: CellView) => {
     // Leave days and days outside the contract can't be painted (the mobile lists rely on this too).
     if (!paintId || v.kind === 'leave' || v.kind === 'outOfContract') return;
@@ -146,32 +146,22 @@ export default function PlanningPage() {
           </>
         )}
       />
-      <PlanningToolbar employees={employees} withoutPlanning={withoutPlanning.length} />
+      <PlanningToolbar
+        employees={employees}
+        withoutPlanning={withoutPlanning.length}
+        shiftSelect={(
+          <ShiftSelect
+            shifts={shifts.filter((s) => s.active && !s.archived)}
+            value={paintId}
+            onChange={pickShift}
+            open={selectOpen}
+            onOpenChange={onSelectOpen}
+            attention={!!pending}
+            sx={isMobile ? { width: '100%' } : { width: paintId ? 'auto' : 240, minWidth: 240, maxWidth: 340, flexShrink: 0 }}
+          />
+        )}
+      />
 
-      <Box ref={barRef} sx={{
-        border: 1, borderColor: paintId || pending ? brand.focus : 'grey.200', borderRadius: '12px', p: isMobile ? 3 : '12px 16px', mb: isMobile ? 4 : 6,
-        transition: 'border-color 150ms, box-shadow 150ms', boxShadow: pending ? focusRing : 'none',
-        ...(pending && { animation: 'tal-bar-pulse 1.2s ease-out 2', '@keyframes tal-bar-pulse': { '0%': { boxShadow: '0 0 0 0 var(--tal-brand-ring)' }, '60%': { boxShadow: '0 0 0 8px var(--tal-brand-ring)' }, '100%': { boxShadow: focusRing } } }),
-      }}>
-        {/* Fixed-height title row: entering or leaving paint mode never moves the layout. */}
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, height: 20, mb: 2 }}>
-          <Typography variant="subtitle2" noWrap sx={{ minWidth: 0 }}>
-            Affecter un horaire
-            {pending && (
-              <Box component="span" sx={{ fontWeight: 500, color: 'brand.text' }}>
-                {' '}· {pendingName}, {fmtDate(pending.date, 'ddd D MMM')}
-              </Box>
-            )}
-          </Typography>
-          {(paintShift || pending) && (
-            <Button size="small" variant="outlined" startIcon={<XClose />} onClick={() => set({ paintId: null, pending: null })}
-              sx={{ flexShrink: 0, height: 32, py: 0, px: '10px', my: '-6px', fontSize: 14, color: 'grey.700', borderColor: 'grey.300', bgcolor: 'background.paper', '& .MuiButton-startIcon svg': { width: 16, height: 16 } }}>
-              {pending ? 'Annuler' : 'Terminer'}
-            </Button>
-          )}
-        </Box>
-        <ShiftPalette shifts={shifts.filter((s) => s.active && !s.archived)} value={paintId} onChange={pickShift} visible={isMobile ? 2 : !wide || panelOpen ? 5 : 6} compact={isMobile} />
-      </Box>
       {grid}
       {paintShift && !isMobile && <PaintCursor key={paintShift.id} shift={paintShift} />}
 
