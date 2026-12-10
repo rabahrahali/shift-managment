@@ -6,8 +6,8 @@ import type { MyDay } from './myDay';
 
 interface Props {
   day: MyDay;
-  /** full: fills the cell (week); block: code + hours (desktop month); code: code or icon only (mobile month). */
-  size: 'full' | 'block' | 'code';
+  /** full: fills the cell (week, desktop month); code: code or icon only (phone month). */
+  size: 'full' | 'code';
   selected?: boolean;
 }
 

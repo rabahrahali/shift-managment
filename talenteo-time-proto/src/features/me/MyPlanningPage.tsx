@@ -237,13 +237,13 @@ function MonthCalendar({ month, compact, dayOf, selected, onSelect }: CalendarPr
       {heads.map((d, i) => compact ? (
         <Typography key={d} sx={{ py: 2, textAlign: 'center', fontSize: 12, lineHeight: '18px', fontWeight: 500, color: 'grey.600' }}>{dayjs(d).format('dd')}</Typography>
       ) : (
-        <Box key={d} sx={{ height: 56, p: 2, display: 'flex', alignItems: 'center', bgcolor: isWeekend(d) ? gray[50] : 'background.paper', borderBottom: line, borderRight: i < 6 ? line : 0 }}>
+        <Box key={d} sx={{ height: 56, p: 2, display: 'flex', alignItems: 'flex-start', bgcolor: isWeekend(d) ? gray[50] : 'background.paper', borderBottom: line, borderRight: i < 6 ? line : 0 }}>
           <Typography sx={{ fontSize: 12, lineHeight: '18px', fontWeight: 600, color: 'grey.700' }}>{cap(dayjs(d).format('ddd').replace('.', ''))}</Typography>
         </Box>
       ))}
       {cells.map((d, i) => {
         const own = inMonth(d);
-        const content = own && <MyDayChip day={dayOf(d)} size={compact ? 'code' : 'block'} selected={d === selected} />;
+        const content = own && <MyDayChip day={dayOf(d)} size={compact ? 'code' : 'full'} selected={d === selected} />;
         return (
           <Box key={d} {...(own ? pickable(d, onSelect) : {})} aria-label={own ? fmtLongDate(d) : undefined} aria-pressed={own ? d === selected : undefined}
             sx={{
@@ -251,7 +251,8 @@ function MonthCalendar({ month, compact, dayOf, selected, onSelect }: CalendarPr
               borderTop: line, borderLeft: i % 7 ? line : 0, bgcolor: own ? dayBg(d) : gray[50],
               ...(compact
                 ? { height: 60, alignItems: 'center', gap: 1, py: 1.5 }
-                : { height: 112, alignItems: 'flex-start', gap: 2, p: 2 }),
+                // Desktop: the date on the left, the chip fills the rest of the row (Figma 9636:101814).
+                : { height: 64, flexDirection: 'row', alignItems: 'stretch', gap: 2, p: 2, '& > :first-of-type': { alignSelf: 'flex-start' } }),
             }}>
             <DateBadge date={d} size={compact ? 22 : 24} muted={!own} />
             {content}
