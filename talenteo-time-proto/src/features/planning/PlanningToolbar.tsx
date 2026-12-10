@@ -60,7 +60,7 @@ export default function PlanningToolbar({ employees, withoutPlanning, shiftSelec
   const dateNav = (
     <Box sx={{ display: 'flex', border: 1, borderColor: 'grey.300', borderRadius: '8px', height: 40, overflow: 'hidden', flex: isMobile ? 1 : 'none', boxShadow: shadows.xs }}>
       <IconButton aria-label={view === 'month' ? 'Mois précédent' : 'Semaine précédente'} onClick={() => step(-1)} sx={{ borderRadius: 0, color: 'grey.700', px: 3 }}><ChevronLeft /></IconButton>
-      <Box sx={{ flex: 1, display: 'grid', placeItems: 'center', px: 4, borderLeft: 1, borderRight: 1, borderColor: 'grey.300', fontSize: 14, fontWeight: 600, color: 'grey.700', whiteSpace: 'nowrap' }}>{view === 'month' ? fmtMonth(month) : fmtWeekRange(weekStart)}</Box>
+      <Box sx={{ flex: 1, minWidth: isMobile ? 0 : 150, display: 'grid', placeItems: 'center', px: 4, borderLeft: 1, borderRight: 1, borderColor: 'grey.300', fontSize: 14, fontWeight: 600, color: 'grey.700', whiteSpace: 'nowrap' }}>{view === 'month' ? fmtMonth(month) : fmtWeekRange(weekStart)}</Box>
       <IconButton aria-label={view === 'month' ? 'Mois suivant' : 'Semaine suivante'} onClick={() => step(1)} sx={{ borderRadius: 0, color: 'grey.700', px: 3 }}><ChevronRight /></IconButton>
     </Box>
   );
@@ -69,7 +69,8 @@ export default function PlanningToolbar({ employees, withoutPlanning, shiftSelec
   const viewMenu = (
     <>
       <Button variant="outlined" endIcon={<ChevronDown />} onClick={(e) => setViewAnchor(e.currentTarget)} aria-haspopup="menu" aria-label={`Vue : ${view === 'month' ? 'Mois' : 'Semaine'}`}
-        sx={{ flexShrink: 0, minWidth: 0, ...(isMobile && { flex: 1 }) }}>
+        // Fixed width (fits "Semaine"): switching to "Mois" never shifts the toolbar.
+        sx={{ flexShrink: 0, justifyContent: 'space-between', ...(isMobile ? { flex: 1, justifyContent: 'center' } : { width: 120 }) }}>
         {view === 'month' ? 'Mois' : 'Semaine'}
       </Button>
       <Menu anchorEl={viewAnchor} open={!!viewAnchor} onClose={() => setViewAnchor(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}
@@ -101,7 +102,7 @@ export default function PlanningToolbar({ employees, withoutPlanning, shiftSelec
         </>
       ) : (
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px 16px' }}>
-          <SearchField value={search} onChange={(v) => set({ search: v })} placeholder="Rechercher un employé" sx={{ flex: '1 1 180px', minWidth: 160 }} />
+          <SearchField value={search} onChange={(v) => set({ search: v })} placeholder="Rechercher un employé" sx={{ width: 220, flexShrink: 0 }} />
           {filterButton}
           {shiftSelect}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 4, ml: 'auto' }}>

@@ -1,28 +1,31 @@
 import { useState } from 'react';
-import { Box, Button, IconButton, Tooltip, Typography } from '@mui/material';
-import { RefreshCcw01, ReverseLeft, ReverseRight, Trash01 } from '@untitled-ui/icons-react';
+import { Box, ButtonBase, IconButton, Tooltip, Typography } from '@mui/material';
+import { ReverseLeft, ReverseRight, Trash01, XClose } from '@untitled-ui/icons-react';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import { toast } from '../../components/toast';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useAppStore, usePlanningHistory } from '../../store/useAppStore';
-import { status } from '../../theme';
+import { focusRing, status } from '../../theme';
 
 const historyButton = (label: string, emptyLabel: string, enabled: boolean, onClick: () => void, icon: React.ReactNode) => (
   <Tooltip title={enabled ? label : emptyLabel} arrow>
     {/* span: a disabled button still shows its tooltip */}
     <Box component="span" sx={{ display: 'inline-flex' }}>
       <IconButton aria-label={label} disabled={!enabled} onClick={onClick}
-        sx={{ width: 40, height: 40, p: '10px', color: 'grey.700', '&:hover': { bgcolor: 'grey.50' }, '&.Mui-disabled': { color: 'grey.300' }, '& svg': { width: 20, height: 20 } }}>
+        sx={{ width: 40, height: 40, p: '10px', borderRadius: '8px', color: 'grey.700', '&:hover': { bgcolor: 'grey.50' }, '&.Mui-disabled': { color: 'grey.300' }, '& svg': { width: 20, height: 20 } }}>
         {icon}
       </IconButton>
     </Box>
   </Tooltip>
 );
 
-/** Undo / redo, unpublished-changes status and "Abandonner les modifications" (planning header). */
+/**
+ * Draft controls (planning header): tag "n modifications non publiées" whose ✕ abandons
+ * the drafts (with confirmation), divider, undo / redo (session history).
+ */
 export default function DraftStatus({ short: shortProp }: { short?: boolean }) {
   const isMobile = useIsMobile();
-  const short = isMobile || !!shortProp; // short labels: phone, compact desktop, side panel open
+  const short = !!shortProp && !isMobile; // short label: compact desktop or side panel open
   const drafts = useAppStore((s) => s.schedule.filter((e) => e.status === 'draft').length);
   const canUndo = usePlanningHistory((h) => h.past.length > 0);
   const canRedo = usePlanningHistory((h) => h.future.length > 0);
@@ -35,24 +38,31 @@ export default function DraftStatus({ short: shortProp }: { short?: boolean }) {
     toast.success('Modifications abandonnées', 'Le planning est revenu à la dernière version publiée.');
   };
 
+  const tone = drafts ? status.warning : status.success;
+  const s = drafts > 1 ? 's' : '';
   const label = !drafts
     ? 'Tout est publié'
-    : short ? `${drafts} non publiée${drafts > 1 ? 's' : ''}` : `${drafts} modification${drafts > 1 ? 's' : ''} non publiée${drafts > 1 ? 's' : ''}`;
+    : short ? `${drafts} non publiée${s}` : `${drafts} modification${s} non publiée${s}`;
 
   return (
-    // Figma order: status · Abandonner · divider · undo/redo. On mobile undo/redo go to the right edge, no divider.
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: isMobile ? 2 : 3, ...(isMobile && { width: '100%' }) }}>
-      <Box role="status" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
-        <Box aria-hidden sx={{ width: 8, height: 8, borderRadius: 999, flexShrink: 0, bgcolor: drafts ? status.warning.solid : status.success.solid }} />
-        <Typography variant="body2" noWrap sx={{ color: 'grey.700' }}>{label}</Typography>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, minWidth: 0, ...(isMobile && { width: '100%' }) }}>
+      {/* Badge: warning while drafts exist (✕ abandons them), success once everything is published */}
+      <Box role="status" sx={{
+        display: 'flex', alignItems: 'center', gap: '2px', minWidth: 0,
+        pl: '10px', pr: drafts ? '6px' : '10px', py: '4px',
+        bgcolor: tone.bg, border: 1, borderColor: tone.border, borderRadius: '8px',
+      }}>
+        <Typography variant="body2" noWrap sx={{ color: tone.text, fontWeight: 500 }}>{label}</Typography>
+        {drafts > 0 && (
+          <Tooltip title="Abandonner les modifications" arrow>
+            <ButtonBase aria-label="Abandonner les modifications" onClick={() => setConfirm(true)}
+              sx={{ p: '2px', borderRadius: '3px', color: tone.text, flexShrink: 0, '&:hover': { bgcolor: tone.border }, '&.Mui-focusVisible': { boxShadow: focusRing }, '& svg': { width: 12, height: 12 } }}>
+              <XClose />
+            </ButtonBase>
+          </Tooltip>
+        )}
       </Box>
-      {drafts > 0 && (
-        <Button variant="text" startIcon={<RefreshCcw01 />} onClick={() => setConfirm(true)}
-          sx={{ color: 'grey.700', whiteSpace: 'nowrap', ...(isMobile && { px: 2, ml: 2 }) }}>
-          {short ? 'Abandonner' : 'Abandonner les modifications'}
-        </Button>
-      )}
-      {!isMobile && <Box aria-hidden sx={{ width: '1px', height: 24, bgcolor: 'grey.200', flexShrink: 0 }} />}
+      <Box aria-hidden sx={{ width: '1px', height: 24, bgcolor: 'grey.200', flexShrink: 0 }} />
       <Box sx={{ display: 'flex', gap: '2px', ...(isMobile && { ml: 'auto', mr: '-10px' }) }}>
         {historyButton('Annuler (Ctrl+Z)', 'Rien à annuler', canUndo, undo, <ReverseLeft />)}
         {historyButton('Rétablir (Ctrl+Maj+Z)', 'Rien à rétablir', canRedo, redo, <ReverseRight />)}

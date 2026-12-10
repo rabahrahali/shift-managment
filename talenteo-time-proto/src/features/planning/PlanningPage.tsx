@@ -138,14 +138,15 @@ export default function PlanningPage() {
         actions={(
           <>
             {!isMobile && <DraftStatus short={!wide || panelOpen} />}
-            <Button variant="outlined" startIcon={<CalendarPlus01 />} sx={{ flex: isMobile ? 1 : 'none', whiteSpace: 'nowrap', ...(isMobile && { px: 3 }) }} onClick={() => set({ assign: { open: true, key: Date.now() } })}>Affecter un modèle</Button>
+            <Button variant="outlined" startIcon={<CalendarPlus01 />} sx={{ flex: isMobile ? 1 : 'none', whiteSpace: 'nowrap', ...(isMobile && { px: 3 }) }} onClick={() => set({ assign: { open: true, key: Date.now() } })}>Affecter</Button>
             <Button variant="contained" startIcon={<Send01 />} disabled={!drafts} onClick={() => set({ publishOpen: true })} sx={{ flex: isMobile ? 1 : 'none' }}>
               Publier
             </Button>
-            {isMobile && <DraftStatus />}
           </>
         )}
       />
+      {/* Mobile: draft controls as a full-width bar under the header */}
+      {isMobile && <Box sx={{ mb: 4 }}><DraftStatus /></Box>}
       <PlanningToolbar
         employees={employees}
         withoutPlanning={withoutPlanning.length}
@@ -157,7 +158,7 @@ export default function PlanningPage() {
             open={selectOpen}
             onOpenChange={onSelectOpen}
             attention={!!pending}
-            sx={isMobile ? { width: '100%' } : { width: paintId ? 'auto' : 240, minWidth: 240, maxWidth: 340, flexShrink: 0 }}
+            sx={isMobile ? { width: '100%' } : { width: 260, flexShrink: 0 }}
           />
         )}
       />
