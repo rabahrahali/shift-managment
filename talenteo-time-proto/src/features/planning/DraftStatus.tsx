@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Box, ButtonBase, IconButton, Tooltip, Typography } from '@mui/material';
-import { ReverseLeft, ReverseRight, Trash01, XClose } from '@untitled-ui/icons-react';
+import { RefreshCcw01, ReverseLeft, ReverseRight, XClose } from '@untitled-ui/icons-react';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import { toast } from '../../components/toast';
 import { useIsMobile } from '../../hooks/useIsMobile';
@@ -70,8 +70,9 @@ export default function DraftStatus({ short: shortProp }: { short?: boolean }) {
       <ConfirmDialog
         open={confirm}
         onClose={() => setConfirm(false)}
-        icon={<Trash01 />}
-        tone="warning"
+        icon={<RefreshCcw01 />}
+        tone="gray"
+        layout="inline"
         title={drafts > 1 ? `Abandonner les ${drafts} modifications ?` : 'Abandonner la modification ?'}
         text="Le planning reviendra à la dernière version publiée. Cette action est irréversible."
         cancelLabel="Continuer les modifications"
