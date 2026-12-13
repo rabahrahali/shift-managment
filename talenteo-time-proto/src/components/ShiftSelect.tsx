@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Box, ButtonBase, Divider, Menu, MenuItem } from '@mui/material';
+import { Box, ButtonBase, Divider, Menu, MenuItem, Tooltip } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material';
-import { CalendarPlus01, Check, ChevronDown, ChevronUp, Settings01 } from '@untitled-ui/icons-react';
-import { brand, focusRing, shadows } from '../theme';
+import { CalendarPlus01, Check, ChevronDown, ChevronUp, Settings01, XClose } from '@untitled-ui/icons-react';
+import { brand, focusRing, gray, shadows, shiftColors } from '../theme';
 import { REST } from '../data/types';
 import type { Shift } from '../data/types';
 import { fmtRange } from '../domain/time';
@@ -29,7 +29,9 @@ const hours = (s: Shift) => (s.id === REST ? 'Horaire système' : fmtRange(s));
 /**
  * "Sélecteur d’horaire" (Figma 9663:105408): picks the shift to assign in the planning.
  * Placeholder = consultation; a selected shift is painted on every clicked cell.
- * Picking the current shift again (or Échap) goes back to consultation.
+ * Picking the current shift again, or the ✕, goes back to consultation.
+ * Selected: the trigger takes the shift's colours and the ✕ replaces the chevron
+ * (Figma proposal 9706:102197, option A).
  */
 export default function ShiftSelect({ shifts, value, onChange, open, onOpenChange, attention, disabled, sx }: Props) {
   const navigate = useNavigate();
@@ -38,41 +40,67 @@ export default function ShiftSelect({ shifts, value, onChange, open, onOpenChang
   const selected = ordered.find((s) => s.id === value);
   const pick = (id: string) => { onChange(id === value ? null : id); onOpenChange(false); };
   const Chevron = open ? ChevronUp : ChevronDown;
+  // Tint of the selected shift (Repos: neutral grey).
+  const tint = selected ? (selected.id === REST ? { bg: gray[50], border: gray[300], text: gray[700] } : shiftColors[selected.color]) : null;
+  const highlight = open || attention;
 
   return (
     <>
-      <ButtonBase
+      {/* Wrapper carries the field look; the trigger and the ✕ are sibling buttons (no button inside a button). */}
+      <Box
         ref={setAnchor}
-        disabled={disabled}
-        onClick={() => onOpenChange(!open)}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label={selected ? `Horaire à affecter : ${selected.name}` : 'Affecter un horaire'}
         sx={{
-          display: 'flex', alignItems: 'center', gap: 2, minHeight: 40, px: 3, py: 2, borderRadius: '8px', textAlign: 'left',
-          border: 1, borderColor: open || selected || attention ? brand.focus : 'grey.300', bgcolor: 'background.paper',
-          boxShadow: attention || open ? `${shadows.xs}, ${focusRing}` : shadows.xs, fontSize: 14, lineHeight: '20px',
-          transition: 'border-color 150ms, box-shadow 150ms',
-          '&.Mui-focusVisible': { borderColor: brand.focus, boxShadow: `${shadows.xs}, ${focusRing}` },
-          '&.Mui-disabled': { bgcolor: 'grey.50', color: 'grey.500', opacity: 0.6 },
+          display: 'flex', alignItems: 'center', minHeight: 40, borderRadius: '8px', overflow: 'hidden',
+          border: 1, borderColor: highlight ? brand.focus : tint ? tint.border : 'grey.300', bgcolor: tint ? tint.bg : 'background.paper',
+          boxShadow: highlight ? `${shadows.xs}, ${focusRing}` : shadows.xs,
+          transition: 'border-color 150ms, box-shadow 150ms, background-color 150ms',
+          '&:has(.Mui-focusVisible)': { borderColor: brand.focus, boxShadow: `${shadows.xs}, ${focusRing}` },
+          ...(disabled && { bgcolor: 'grey.50', opacity: 0.6 }),
           ...(attention && { animation: 'tal-select-pulse 1.2s ease-out 2', '@keyframes tal-select-pulse': { '0%': { boxShadow: '0 0 0 0 var(--tal-brand-ring)' }, '60%': { boxShadow: '0 0 0 8px var(--tal-brand-ring)' }, '100%': { boxShadow: focusRing } } }),
           ...sx as object,
         }}
       >
-        {selected ? (
-          <>
-            <Lead s={selected} />
-            <Box sx={{ flex: 1, minWidth: 0, fontWeight: 500, color: 'grey.900', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selected.name}</Box>
-            <Box sx={{ color: 'grey.500', whiteSpace: 'nowrap', flexShrink: 0 }}>{hours(selected)}</Box>
-          </>
-        ) : (
-          <>
-            <Box component={CalendarPlus01} sx={{ width: 20, height: 20, color: 'grey.500', flexShrink: 0 }} />
-            <Box sx={{ flex: 1, minWidth: 0, color: 'grey.500', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Affecter un horaire…</Box>
-          </>
+        <ButtonBase
+          disabled={disabled}
+          onClick={() => onOpenChange(!open)}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-label={selected ? `Horaire à affecter : ${selected.name}` : 'Affecter un horaire'}
+          sx={{
+            flex: 1, minWidth: 0, alignSelf: 'stretch', display: 'flex', alignItems: 'center', gap: 2, pl: 3, pr: selected ? 1 : 3, py: 2,
+            textAlign: 'left', fontSize: 14, lineHeight: '20px', '&.Mui-disabled': { color: 'grey.500' },
+          }}
+        >
+          {selected && tint ? (
+            <>
+              <Lead s={selected} />
+              <Box sx={{ flex: 1, minWidth: 0, fontWeight: 500, color: tint.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selected.name}</Box>
+              <Box sx={{ color: tint.text, opacity: 0.85, whiteSpace: 'nowrap', flexShrink: 0 }}>{hours(selected)}</Box>
+            </>
+          ) : (
+            <>
+              <Box component={CalendarPlus01} sx={{ width: 20, height: 20, color: 'grey.500', flexShrink: 0 }} />
+              <Box sx={{ flex: 1, minWidth: 0, color: 'grey.500', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Affecter un horaire…</Box>
+              <Box component={Chevron} sx={{ width: 20, height: 20, color: 'grey.400', flexShrink: 0 }} />
+            </>
+          )}
+        </ButtonBase>
+        {selected && tint && (
+          <Tooltip title="Désélectionner l’horaire" arrow>
+            <ButtonBase
+              disabled={disabled}
+              aria-label={`Désélectionner ${selected.name}`}
+              onClick={() => { onChange(null); onOpenChange(false); }}
+              sx={{
+                flexShrink: 0, mr: 2, ml: 0.5, p: '2px', borderRadius: '6px', color: tint.text,
+                '&:hover': { bgcolor: tint.border }, '& svg': { width: 16, height: 16 },
+              }}
+            >
+              <XClose />
+            </ButtonBase>
+          </Tooltip>
         )}
-        <Box component={Chevron} sx={{ width: 20, height: 20, color: 'grey.400', flexShrink: 0 }} />
-      </ButtonBase>
+      </Box>
       <Menu
         anchorEl={anchor} open={open && !!anchor} onClose={() => onOpenChange(false)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
