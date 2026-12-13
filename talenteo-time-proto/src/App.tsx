@@ -8,6 +8,7 @@ import ModelEditorPage from './features/models/ModelEditorPage';
 import ShiftsPage from './features/shifts/ShiftsPage';
 import KitchenSinkPage from './features/kitchen/KitchenSinkPage';
 import MyPlanningPage from './features/me/MyPlanningPage';
+import EmployeesPage from './features/employees/EmployeesPage';
 
 /** Remount the editor when moving between models (new, duplicate, edit). */
 function ModelEditorRoute() {
@@ -26,6 +27,7 @@ export default function App() {
           <Route path="/modeles/nouveau" element={<ModelEditorRoute />} />
           <Route path="/modeles/:id" element={<ModelEditorRoute />} />
           <Route path="/horaires" element={<ShiftsPage />} />
+          <Route path="/employes" element={<EmployeesPage />} />
           <Route path="/mon-planning" element={<MyPlanningPage />} />
           <Route path="/kitchen-sink" element={<KitchenSinkPage />} />
           <Route path="*" element={<Navigate to="/planning" replace />} />

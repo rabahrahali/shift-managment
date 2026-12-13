@@ -19,7 +19,7 @@ export interface NavItem {
 export const navItems: NavItem[] = [
   { label: 'Accueil', icon: HomeLine },
   { label: 'Talenteo AI', icon: 'ai' },
-  { label: 'Employés', icon: Users01, hasChildren: true },
+  { label: 'Employés', icon: Users01, to: '/employes' },
   {
     label: 'Gestion du Temps',
     icon: Clock,

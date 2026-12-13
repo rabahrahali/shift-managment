@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ComponentType, ReactNode, SVGProps } from 'react';
 import { Box, Checkbox, Divider, IconButton, Menu, MenuItem, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
-import { ArrowDown, ArrowUp, DotsVertical } from '@untitled-ui/icons-react';
+import { ArrowDown, ArrowUp, ChevronSelectorVertical, DotsVertical } from '@untitled-ui/icons-react';
 import { brand, gray, shadows, status, white } from '../theme';
 
 export interface Column<T> {
@@ -38,6 +38,14 @@ interface Props<T> {
   actions?: (row: T) => RowAction<T>[];
   rowHeight?: number;
   empty?: ReactNode;
+  /** Rendered inside the card, above the table (e.g. a count). */
+  header?: ReactNode;
+  /** Rendered inside the card, under the table (e.g. pagination). */
+  footer?: ReactNode;
+  /** Horizontal cell padding in px (default 16). */
+  cellPx?: number;
+  /** 'selector': unsorted sortable columns show ⇅ (Untitled UI table), sorted ones an arrow. */
+  sortIcon?: 'arrow' | 'selector';
 }
 
 const stickyLeft = { position: 'sticky', left: 0, zIndex: 1, bgcolor: 'inherit', boxShadow: { xs: `inset -1px 0 0 ${gray[200]}`, md: 'none' } } as const;
@@ -46,8 +54,9 @@ const stickyRight = { position: 'sticky', right: 0, zIndex: 1, bgcolor: 'inherit
 /** Column table in a 12px bordered card: select-all (indeterminate), sort arrow, ⋮ row menu. */
 export default function DataTable<T>({
   rows, columns, getRowId, selectable, selected = [], onSelectedChange, sort, onSortChange,
-  onRowClick, activeRowId, actions, rowHeight = 64, empty,
+  onRowClick, activeRowId, actions, rowHeight = 64, empty, header: cardHeader, footer, cellPx, sortIcon = 'arrow',
 }: Props<T>) {
+  const px = cellPx !== undefined ? { px: `${cellPx}px` } : {};
   const [menu, setMenu] = useState<{ el: HTMLElement; row: T } | null>(null);
   const ids = rows.map(getRowId);
   const allChecked = ids.length > 0 && ids.every((id) => selected.includes(id));
@@ -59,26 +68,28 @@ export default function DataTable<T>({
   const header = (c: Column<T>) => {
     if (!c.sortable) return c.header;
     const active = sort?.key === c.key;
-    const Arrow = active && sort?.dir === 'desc' ? ArrowUp : ArrowDown;
+    const Arrow = !active && sortIcon === 'selector' ? ChevronSelectorVertical : active && sort?.dir === 'desc' ? ArrowUp : ArrowDown;
+    const iconSize = Arrow === ChevronSelectorVertical ? 12 : 14;
     return (
       <Box
         component="button"
         onClick={() => onSortChange?.({ key: c.key, dir: active && sort?.dir === 'asc' ? 'desc' : 'asc' })}
         sx={{ all: 'unset', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 1, color: active ? 'grey.700' : 'inherit', '& svg': { color: active ? 'grey.700' : 'grey.400' } }}
       >
-        {c.header}<Box component={Arrow} sx={{ width: 14, height: 14 }} />
+        {c.header}<Box component={Arrow} sx={{ width: iconSize, height: iconSize }} />
       </Box>
     );
   };
 
   return (
     <Box sx={{ border: 1, borderColor: 'grey.200', borderRadius: '12px', overflow: 'hidden', bgcolor: white, boxShadow: shadows.xs }}>
+      {cardHeader}
       <Box sx={{ overflowX: 'auto' }}>
         <Table sx={{ minWidth: '100%', borderCollapse: 'separate' }}>
           <TableHead>
             <TableRow sx={{ bgcolor: white }}>
               {columns.map((c, i) => (
-                <TableCell key={c.key} align={c.align} sx={{ width: c.width, minWidth: c.minWidth, whiteSpace: 'nowrap', ...(i === 0 && stickyLeft) }}>
+                <TableCell key={c.key} align={c.align} sx={{ width: c.width, minWidth: c.minWidth, whiteSpace: 'nowrap', ...px, ...(i === 0 && stickyLeft) }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, justifyContent: c.align === 'right' ? 'flex-end' : 'flex-start' }}>
                     {i === 0 && selectable && (
                       <Checkbox
@@ -110,7 +121,7 @@ export default function DataTable<T>({
                   }}
                 >
                   {columns.map((c, i) => (
-                    <TableCell key={c.key} align={c.align} sx={i === 0 ? { ...stickyLeft, color: 'grey.900', fontWeight: 500, whiteSpace: 'nowrap' } : { whiteSpace: 'nowrap' }}>
+                    <TableCell key={c.key} align={c.align} sx={i === 0 ? { ...stickyLeft, ...px, color: 'grey.900', fontWeight: 500, whiteSpace: 'nowrap' } : { ...px, whiteSpace: 'nowrap' }}>
                       {i === 0 && selectable ? (
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
                           <Checkbox
@@ -145,6 +156,7 @@ export default function DataTable<T>({
         </Table>
       </Box>
       {rows.length === 0 && empty}
+      {footer}
       <Menu
         anchorEl={menu?.el}
         open={!!menu}

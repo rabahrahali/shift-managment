@@ -103,6 +103,15 @@ export default function Sidebar({ collapsed = false, onToggle, onNavigate }: Pro
           return <Box key={item.label}>{collapsed ? <Tooltip title={item.label} placement="right">{button}</Tooltip> : button}</Box>;
         })}
         {space === 'manager' && navItems.map((item) => {
+          if (item.to) {
+            const linkActive = pathname.startsWith(item.to);
+            const link = (
+              <ButtonBase component={NavLink} to={item.to} onClick={onNavigate} sx={itemSx(linkActive, collapsed)} aria-current={linkActive ? 'page' : undefined}>
+                <ItemIcon icon={item.icon} />{!collapsed && item.label}
+              </ButtonBase>
+            );
+            return <Box key={item.label}>{collapsed ? <Tooltip title={item.label} placement="right">{link}</Tooltip> : link}</Box>;
+          }
           const isTime = !!item.children;
           const active = isTime && item.children!.some((c) => pathname.startsWith(c.to));
           const button = (
