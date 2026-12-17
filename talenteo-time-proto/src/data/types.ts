@@ -85,4 +85,6 @@ export interface Absence {
   to: string;
   type: string;
   daysCounted: number;
+  validatedBy?: string; // "Samir K. (RH)"
+  validatedOn?: string; // "YYYY-MM-DD"
 }

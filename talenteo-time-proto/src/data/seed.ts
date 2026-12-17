@@ -86,7 +86,7 @@ export const seedAssignments: ModelAssignment[] = [
 ];
 
 export const seedAbsences: Absence[] = [
-  { employeeId: 'e3', from: '2026-11-16', to: '2026-11-17', type: 'Congé annuel', daysCounted: 2 },
+  { employeeId: 'e3', from: '2026-11-16', to: '2026-11-17', type: 'Congé annuel', daysCounted: 2, validatedBy: 'Samir K. (RH)', validatedOn: '2026-11-02' },
 ];
 
 const entryId = (employeeId: string, date: string) => `${employeeId}_${date}`;
