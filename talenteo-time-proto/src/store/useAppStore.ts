@@ -7,7 +7,7 @@ import { CURRENT_USER, creationEntry, diffShift } from '../domain/history';
 import { draftChange, entryId } from '../domain/schedule';
 import type { DayValue } from '../domain/schedule';
 import { generateModelDays } from '../domain/applyModel';
-import { addDays, PLANNING_HORIZON } from '../domain/time';
+import { addDays, PLANNING_HORIZON, TODAY } from '../domain/time';
 import { freeCode } from '../domain/rules';
 
 export type ShiftInput = Omit<Shift, 'id' | 'history' | 'archived'> & { id?: string };
@@ -60,12 +60,14 @@ interface AppState extends AppData {
   discardDrafts: () => void;
   /** Employee cancels a pending leave request (Mon planning). */
   cancelAbsence: (employeeId: string, from: string) => void;
+  /** Removes a draft (not yet published) model assignment from an employee profile. */
+  removeDraftAssignment: (id: string) => void;
   undo: () => void;
   redo: () => void;
 }
 
 /** Bump when the seed or the data shape changes: stored data is then replaced by the seed. */
-const DATA_VERSION = 6;
+const DATA_VERSION = 7;
 
 export const useAppStore = create<AppState>()(
   persist(
@@ -137,7 +139,7 @@ export const useAppStore = create<AppState>()(
             if (a.startDate >= p.startDate) return [];
             return !a.endDate || a.endDate >= p.startDate ? [{ ...a, endDate: addDays(p.startDate, -1) }] : [a];
           });
-          assignments.push({ id: uid('asg'), employeeId, modelId: p.modelId, startDate: p.startDate, endDate: p.endDate, anchor: p.anchor, firstCycleDay: p.firstCycleDay });
+          assignments.push({ id: uid('asg'), employeeId, modelId: p.modelId, startDate: p.startDate, endDate: p.endDate, anchor: p.anchor, firstCycleDay: p.firstCycleDay, author: CURRENT_USER, assignedOn: TODAY });
           for (const g of generateModelDays(model, p, emp, p.startDate, p.endDate ?? (p.until > PLANNING_HORIZON ? p.until : PLANNING_HORIZON))) {
             const id = entryId(employeeId, g.date);
             const ex = byId.get(id);
@@ -158,6 +160,7 @@ export const useAppStore = create<AppState>()(
             : e)),
         };
       }); },
+      removeDraftAssignment: (id) => set((s) => ({ assignments: s.assignments.filter((a) => !(a.id === id && a.draft)) })),
       cancelAbsence: (employeeId, from) => set((s) => ({ absences: s.absences.filter((a) => !(a.employeeId === employeeId && a.from === from && a.status === 'pending')) })),
       discardDrafts: () => {
         clearHistory();

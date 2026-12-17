@@ -65,6 +65,9 @@ export interface ModelAssignment {
   firstCycleDay: number; // 1-based
   /** Prepared but not published yet ("Brouillon" period on the employee profile). */
   draft?: boolean;
+  /** "Affecté par" on the profile: who assigned it and when it was published (or created, for a draft). */
+  author?: string;
+  assignedOn?: string;
 }
 
 export type EntryKind = 'shift' | 'rest' | 'unplanned';

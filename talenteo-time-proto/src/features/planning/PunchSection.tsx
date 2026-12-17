@@ -42,6 +42,7 @@ const arrivalBadge = (p: PunchSummary) => {
 const departureBadge = (p: PunchSummary) => {
   if (p.outDiff === undefined) return p.status === 'missing' ? <StatusBadge tone="warning">Non pointé</StatusBadge> : undefined;
   if (p.outDiff < -p.toleranceOut) return <StatusBadge tone="warning">{fmtDiff(p.outDiff)}</StatusBadge>;
+  if (p.outDiff > p.toleranceOut) return <StatusBadge tone="brand">{fmtDiff(p.outDiff)}</StatusBadge>; // heures sup.
   if (p.outDiff > 0) return <StatusBadge tone="gray">{fmtDiff(p.outDiff)}</StatusBadge>;
   return <StatusBadge tone="success">À l’heure</StatusBadge>;
 };
@@ -60,11 +61,13 @@ interface Props {
   firstName: string;
   /** Shows "+ Ajouter un pointage" (hidden on future days and while the form is open). */
   onAdd?: () => void;
+  /** Replaces the status badge (e.g. "HS +1 h 30", "1 manquant" on the employee profile). */
+  badge?: [BadgeTone, string];
 }
 
 /** "Pointages": status badge, Arrivée / Départ / Pause / Temps travaillé, source, add button. */
-export default function PunchSection({ punches: p, site, firstName, onAdd }: Props) {
-  const [tone, label] = PUNCH_STATUS[p.status];
+export default function PunchSection({ punches: p, site, firstName, onAdd, badge }: Props) {
+  const [tone, label] = badge ?? PUNCH_STATUS[p.status];
   const done = p.in !== undefined && p.out !== undefined;
   const add = onAdd && (
     <Button fullWidth variant="outlined" color="inherit" startIcon={<Plus />} onClick={onAdd} sx={{ mt: 3 }}>Ajouter un pointage</Button>
@@ -117,12 +120,12 @@ const DateTimeRow = ({ label, date, time, onDate, onTime, errorDate, errorTime }
 }) => (
   <Box>
     <Typography variant="body2" sx={{ fontWeight: 500, color: 'grey.700', mb: 1.5 }}>{label}</Typography>
-    <Box sx={{ display: 'flex', gap: 2 }}>
+    <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
       {/* Native pickers: the browser adds its own calendar / clock icon. */}
       <TextField type="date" value={date} onChange={(e) => onDate(e.target.value)} error={!!errorDate} helperText={errorDate}
-        inputProps={{ 'aria-label': `${label} · date` }} sx={{ flex: 1, minWidth: 0 }} />
+        inputProps={{ 'aria-label': `${label} · date` }} sx={{ flex: '1 1 150px', minWidth: 0 }} />
       <TextField type="time" value={time} onChange={(e) => onTime(e.target.value)} error={!!errorTime} helperText={errorTime}
-        inputProps={{ 'aria-label': `${label} · heure` }} sx={{ width: 136, flexShrink: 0 }} />
+        inputProps={{ 'aria-label': `${label} · heure` }} sx={{ flex: '1 0 136px', maxWidth: 200 }} />
     </Box>
   </Box>
 );

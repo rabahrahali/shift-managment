@@ -54,9 +54,9 @@ export const seedShifts: Shift[] = [
 ];
 
 export const seedModels: PlanningModel[] = [
-  { id: 'mdl-std', name: 'Semaine standard', cycleDays: 7, days: ['js', 'js', 'js', 'js', 'js', REST, REST], status: 'active', externalEmployees: 87 },
+  { id: 'mdl-std', name: 'Semaine standard', cycleDays: 7, days: ['js', 'js', 'js', 'js', 'js', REST, REST], status: 'active', externalEmployees: 70 },
   {
-    id: 'mdl-rot', name: 'Rotation Matin / Après-midi', cycleDays: 14, status: 'active', externalEmployees: 21,
+    id: 'mdl-rot', name: 'Rotation Matin / Après-midi', cycleDays: 14, status: 'active', externalEmployees: 20,
     days: ['m', 'm', 'm', 'm', 'm', REST, REST, 'am', 'am', 'am', 'am', 'am', REST, REST],
   },
   { id: 'mdl-night', name: 'Équipe de nuit', cycleDays: 7, days: ['n', 'n', 'n', 'n', 'n', REST, REST], status: 'active', externalEmployees: 5 },
@@ -72,10 +72,44 @@ export const seedEmployees: Employee[] = [
   { id: 'e5', avatarUrl: `${import.meta.env.BASE_URL}avatars/e5.jpg`, name: 'Nadia Cherif', role: 'Magasinière', ...blida, matricule: 'TAL-0098', hireDate: '2019-11-04', weeklyHours: 37.5 },
   { id: 'e6', avatarUrl: `${import.meta.env.BASE_URL}avatars/e6.jpg`, name: 'Rachid Toumi', role: 'Cariste', ...blida, matricule: 'TAL-0312', hireDate: '2026-11-02', weeklyHours: 40 },
   { id: 'e7', avatarUrl: `${import.meta.env.BASE_URL}avatars/e7.jpg`, name: 'Lyes Hamidi', role: 'Cariste', ...blida, matricule: 'TAL-0276', hireDate: '2025-06-01', contractEnd: '2026-11-18', weeklyHours: 37.5 },
+  ...seedStaff(),
 ];
 
+/** The other active employees of the Employés list (office teams on "Semaine standard"), so every profile has a planning. */
+function seedStaff(): Employee[] {
+  const siege = (team: string, department: string) => ({ site: 'Siège Alger', department, team });
+  const direction = siege('Direction', 'Direction Générale');
+  const finance = siege('Comptabilité', 'Finance');
+  const rh = siege('Équipe RH', 'Ressources Humaines');
+  const it = siege('Systèmes', 'IT');
+  const sales = siege('Ventes', 'Commercial');
+  const com = siege('Communication', 'Marketing');
+  const row = (id: string, name: string, role: string, matricule: string, hireDate: string, place: Pick<Employee, 'site' | 'department' | 'team'>): Employee =>
+    ({ id, name, role, matricule, hireDate, weeklyHours: 40, ...place });
+  return [
+    row('d1', 'Mourad Saadi', 'Directeur Général', 'TAL-0001', '2012-01-09', direction),
+    row('d2', 'Leila Mansouri', 'Directrice RH', 'TAL-0004', '2014-03-03', rh),
+    row('d3', 'Farid Ait Ali', 'Directeur financier', 'TAL-0007', '2015-09-14', finance),
+    row('d4', 'Samir Kaci', 'Responsable de production', 'TAL-0012', '2016-02-01', alger),
+    row('d5', 'Hakim Bensalem', 'Directeur IT', 'TAL-0019', '2017-06-12', it),
+    row('d6', 'Sarah Ouali', 'Directrice commerciale', 'TAL-0023', '2017-10-02', sales),
+    row('d7', 'Imane Belkacem', 'Responsable marketing', 'TAL-0031', '2018-04-16', com),
+    row('d8', 'Djamel Rahmani', 'Responsable logistique', 'TAL-0035', '2018-07-02', blida),
+    row('d9', 'Meriem Zerrouki', 'Comptable', 'TAL-0118', '2020-02-03', finance),
+    row('d10', 'Walid Khelifi', 'Chargé de paie', 'TAL-0125', '2020-05-11', rh),
+    row('d11', 'Yasmine Hadj', 'Chargée de recrutement', 'TAL-0233', '2023-09-04', rh),
+    row('d12', 'Bilal Amrani', 'Administrateur systèmes', 'TAL-0161', '2021-01-18', it),
+    row('d13', 'Nassim Ferhat', 'Développeur', 'TAL-0298', '2025-03-03', it),
+    row('d14', 'Rania Slimani', 'Commerciale', 'TAL-0174', '2021-06-07', sales),
+    row('d15', 'Omar Touati', 'Commercial', 'TAL-0265', '2024-10-01', sales),
+    row('d16', 'Kenza Moussaoui', 'Chargée de communication', 'TAL-0244', '2024-01-08', com),
+    row('d17', 'Adel Brahimi', 'Technicien de maintenance', 'TAL-0109', '2019-09-23', alger),
+    row('d18', 'Lamia Guerfi', 'Assistante de direction', 'TAL-0056', '2019-01-07', direction),
+  ];
+}
+
 const assign = (id: string, employeeId: string, modelId: string, firstCycleDay = 1): ModelAssignment =>
-  ({ id, employeeId, modelId, startDate: '2026-11-01', anchor: 'commonDate', firstCycleDay });
+  ({ id, employeeId, modelId, startDate: '2026-11-01', anchor: 'commonDate', firstCycleDay, author: 'Samir K. (RH)', assignedOn: '2026-10-28' });
 export const seedAssignments: ModelAssignment[] = [
   assign('a1', 'e1', 'mdl-rot'),
   assign('a2', 'e2', 'mdl-rot', 8),
@@ -84,14 +118,23 @@ export const seedAssignments: ModelAssignment[] = [
   assign('a5', 'e5', 'mdl-std'),
   assign('a6', 'e7', 'mdl-std'),
   // Employee profile (Karim): an ended period and a prepared one, outside the generated planning range.
-  { id: 'a7', employeeId: 'e1', modelId: 'mdl-night', startDate: '2026-05-31', endDate: '2026-10-31', anchor: 'commonDate', firstCycleDay: 1 },
-  { id: 'a8', employeeId: 'e1', modelId: 'mdl-std', startDate: '2027-01-03', anchor: 'commonDate', firstCycleDay: 1, draft: true },
+  { id: 'a7', employeeId: 'e1', modelId: 'mdl-night', startDate: '2026-05-31', endDate: '2026-10-31', anchor: 'commonDate', firstCycleDay: 1, author: 'Samir K. (RH)', assignedOn: '2026-05-27' },
+  { id: 'a8', employeeId: 'e1', modelId: 'mdl-std', startDate: '2027-01-03', anchor: 'commonDate', firstCycleDay: 1, draft: true, author: 'Samir K.', assignedOn: '2026-11-12' },
+  // Office staff on the standard week; the maintenance technician follows the rotation (afternoon week first).
+  ...['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8', 'd9', 'd10', 'd11', 'd12', 'd13', 'd14', 'd15', 'd16', 'd18'].map((id) => assign(`a-${id}`, id, 'mdl-std')),
+  assign('a-d17', 'd17', 'mdl-rot', 8),
 ];
 
 export const seedAbsences: Absence[] = [
   { employeeId: 'e3', from: '2026-11-16', to: '2026-11-17', type: 'Congé annuel', daysCounted: 2, validatedBy: 'Samir K. (RH)', validatedOn: '2026-11-02', balanceAfter: 17 },
   // Mon planning (Amina): request waiting for her manager
   { employeeId: 'e3', from: '2026-11-24', to: '2026-11-26', type: 'Congé annuel', daysCounted: 3, status: 'pending', balanceAfter: 15 },
+  // Other employees
+  { employeeId: 'd6', from: '2026-11-17', to: '2026-11-19', type: 'Congé annuel', daysCounted: 3, validatedBy: 'Mourad S.', validatedOn: '2026-10-28', balanceAfter: 21 },
+  { employeeId: 'd13', from: '2026-11-09', to: '2026-11-09', type: 'Absence maladie', daysCounted: 1, validatedBy: 'Hakim B.', validatedOn: '2026-11-10' },
+  { employeeId: 'd10', from: '2026-11-29', to: '2026-12-01', type: 'Congé annuel', daysCounted: 3, validatedBy: 'Leila M. (RH)', validatedOn: '2026-11-05', balanceAfter: 12 },
+  { employeeId: 'd17', from: '2026-11-03', to: '2026-11-04', type: 'Récupération', daysCounted: 2, validatedBy: 'Samir K. (RH)', validatedOn: '2026-10-30', balanceAfter: 4 },
+  { employeeId: 'd14', from: '2026-12-21', to: '2026-12-24', type: 'Congé annuel', daysCounted: 4, status: 'pending', balanceAfter: 9 },
 ];
 
 const entryId = (employeeId: string, date: string) => `${employeeId}_${date}`;

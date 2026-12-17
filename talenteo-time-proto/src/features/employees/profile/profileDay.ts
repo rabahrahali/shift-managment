@@ -98,9 +98,31 @@ export type PeriodStatus = 'ended' | 'current' | 'upcoming' | 'draft';
 export const periodStatus = (a: ModelAssignment): PeriodStatus =>
   a.draft ? 'draft' : a.endDate && a.endDate < TODAY ? 'ended' : a.startDate > TODAY ? 'upcoming' : 'current';
 
-/** "31/05 → 31/10/2026", "Depuis le 01/11/2026", "À partir du 03/01/2027" */
+/** "31/05 → 31/10/2026", "01/11/2026 → …" */
 export const periodDates = (a: ModelAssignment) => {
-  const s = periodStatus(a);
-  if (a.endDate) return `${fmtDate(a.startDate, a.startDate.slice(0, 4) === a.endDate.slice(0, 4) ? 'DD/MM' : 'DD/MM/YYYY')} → ${fmtDate(a.endDate, 'DD/MM/YYYY')}`;
-  return s === 'current' || s === 'ended' ? `Depuis le ${fmtDate(a.startDate, 'DD/MM/YYYY')}` : `À partir du ${fmtDate(a.startDate, 'DD/MM/YYYY')}`;
+  if (!a.endDate) return `${fmtDate(a.startDate, 'DD/MM/YYYY')} → …`;
+  return `${fmtDate(a.startDate, a.startDate.slice(0, 4) === a.endDate.slice(0, 4) ? 'DD/MM' : 'DD/MM/YYYY')} → ${fmtDate(a.endDate, 'DD/MM/YYYY')}`;
+};
+
+/** Punch status icon in the calendar cell (legend: Aucun pointage · Pointage manquant · En poste). */
+export const cellPunchIcon = (d: ProfileDay): 'none' | 'missing' | 'onSite' | null => {
+  switch (d.punches?.status) {
+    case 'none': return 'none';
+    case 'missing': return 'missing';
+    case 'inProgress': return 'onSite';
+    default: return null;
+  }
+};
+
+/** "Absences" (days without any punch) and "Pointages manquants" for the visible month. */
+export const monthCounts = (days: ProfileDay[]) => ({
+  absences: days.filter((d) => d.punches?.status === 'none').length,
+  missing: days.filter((d) => d.punches?.status === 'missing').length,
+});
+
+/** Badge of the "Pointages" block: heures sup., missing punch, else the punch status. */
+export const punchBadge = (d: ProfileDay): [BadgeTone, string] | undefined => {
+  if (d.overtime) return ['brand', `HS ${fmtDiff(d.overtime)}`];
+  if (d.punches?.status === 'missing') return ['warning', '1 manquant'];
+  return undefined;
 };

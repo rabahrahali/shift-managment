@@ -2,9 +2,8 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Box, Button, Divider, IconButton, Link, Typography } from '@mui/material';
-import { ChevronLeft, ChevronRight } from '@untitled-ui/icons-react';
+import { ChevronLeft, ChevronRight, XClose } from '@untitled-ui/icons-react';
 import dayjs from 'dayjs';
-import SidePanel from '../../../components/SidePanel';
 import ShiftChip from '../../../components/ShiftChip';
 import StatusBadge from '../../../components/StatusBadge';
 import { RestIcon } from '../../../components/ShiftPalette';
@@ -18,7 +17,7 @@ import PunchSection, { PanelNote, PunchForm } from '../../planning/PunchSection'
 import type { PunchDraft, PunchErrors } from '../../planning/PunchSection';
 import { checkPunchDraft, startPunchDraft } from '../../planning/punchDraft';
 import { usePlanningUi } from '../../planning/usePlanningUi';
-import { dayOrigin, dayStatus } from './profileDay';
+import { dayOrigin, dayStatus, punchBadge } from './profileDay';
 import type { ProfileDay } from './profileDay';
 
 interface Props {
@@ -26,7 +25,7 @@ interface Props {
   day: ProfileDay;
   onPrev: () => void;
   onNext: () => void;
-  /** Drawer (desktop): closes it. Without it the detail is an inline card (mobile). */
+  /** Shows a close button (desktop, next to the calendar). */
   onClose?: () => void;
 }
 
@@ -48,7 +47,7 @@ const Fact = ({ label, value }: { label: string; value: string }) => (
   </Box>
 );
 
-/** Day detail of the employee profile planning: planned schedule, origin, punches, manual punch entry. */
+/** Day detail of the employee profile planning (next to the calendar, under it on a phone): planned schedule, origin, punches, manual punch entry. */
 export default function ProfileDayDetail({ employee, day, onPrev, onNext, onClose }: Props) {
   const navigate = useNavigate();
   const { assignments, models } = useAppStore();
@@ -113,7 +112,7 @@ export default function ProfileDayDetail({ employee, day, onPrev, onNext, onClos
         {punches && <Fact label="Tolérances" value={`retard ${punches.toleranceIn} min · départ ${punches.toleranceOut} min`} />}
       </Section>
       {punches
-        ? <PunchSection punches={punches} site={employee.site} firstName={firstName}
+        ? <PunchSection punches={punches} site={employee.site} firstName={firstName} badge={punchBadge(day)}
             onAdd={editing ? undefined : () => setForm({ date: day.date, draft: startPunchDraft(day.date, punches), errors: {} })} />
         : noPunch && <Section title="Pointages"><PanelNote>{noPunch}</PanelNote></Section>}
       {editing && (
@@ -140,23 +139,16 @@ export default function ProfileDayDetail({ employee, day, onPrev, onNext, onClos
     <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography sx={{ fontSize: 12, lineHeight: '18px', fontWeight: 600, color: 'brand.text' }}>Journée sélectionnée</Typography>
-        <Typography component="h2" sx={{ fontSize: 18, lineHeight: '28px', fontWeight: 600, color: 'grey.900' }}>{cap(fmtLongDate(day.date))}</Typography>
+        <Typography component="h3" sx={{ fontSize: 18, lineHeight: '28px', fontWeight: 600, color: 'grey.900' }}>{cap(fmtLongDate(day.date))}</Typography>
         {status && <StatusBadge tone={status[0]} sx={{ mt: 1 }}>{status[1]}</StatusBadge>}
       </Box>
-      <Box sx={{ display: 'flex', gap: 1, mt: -1 }}>
+      <Box sx={{ display: 'flex', gap: 0.5, mt: -1, mr: -1.5 }}>
         <IconButton aria-label="Jour précédent" onClick={onPrev}><ChevronLeft /></IconButton>
         <IconButton aria-label="Jour suivant" onClick={onNext}><ChevronRight /></IconButton>
+        {onClose && <IconButton aria-label="Fermer le détail" onClick={onClose}><XClose /></IconButton>}
       </Box>
     </Box>
   );
-
-  if (onClose) {
-    return (
-      <SidePanel open modal onClose={onClose} width={420} header={heading} footer={punchActions || undefined}>
-        <Box sx={{ mt: -5 }}>{body}</Box>
-      </SidePanel>
-    );
-  }
 
   return (
     <Box component="section" aria-label={`Détail du ${dayjs(day.date).format('D MMMM')}`}

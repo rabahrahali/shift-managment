@@ -24,12 +24,12 @@ type TabId = 'general' | 'poste' | 'salaire' | 'documents' | 'carriere' | 'disci
 const TABS: { id: TabId; label: string; icon: Icon }[] = [
   { id: 'general', label: 'Général', icon: User01 },
   { id: 'poste', label: 'Poste', icon: Building07 },
+  { id: 'planning', label: 'Planning', icon: FileCheck02 },
   { id: 'salaire', label: 'Salaire et avantages', icon: CoinsStacked01 },
   { id: 'documents', label: 'Documents', icon: File06 },
   { id: 'carriere', label: 'Carrière', icon: Award01 },
   { id: 'disciplinaire', label: 'Dossier disciplinaire', icon: MessageAlertSquare },
   { id: 'roles', label: 'Rôles et accès', icon: Key01 },
-  { id: 'planning', label: 'Planning', icon: FileCheck02 },
 ];
 
 /** Same order as the list's default sort (name), for the ↑ ↓ buttons. */
@@ -136,9 +136,11 @@ export default function EmployeeProfilePage() {
       {tab === 'planning' ? (
         planned ? <ProfilePlanning key={planned.id} employee={planned} /> : (
           <Box sx={{ py: 16, px: 4, textAlign: 'center', border: 1, borderColor: 'grey.200', borderRadius: '12px', bgcolor: 'background.paper' }}>
-            <Typography variant="subtitle2">Pas de planning</Typography>
+            <Typography variant="subtitle2">{person.status === 'active' ? 'Pas de planning' : 'Inactif : pas de planning en cours'}</Typography>
             <Typography variant="body2" color="text.secondary">
-              {person.name} ne fait pas partie des équipes planifiées du prototype (Atelier A, Entrepôt).
+              {person.status === 'active'
+                ? `${person.name} ne fait pas partie des équipes planifiées.`
+                : `${person.name} a quitté l’entreprise : son planning et ses pointages ne sont plus suivis.`}
             </Typography>
           </Box>
         )

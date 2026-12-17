@@ -42,6 +42,7 @@ const DEMO_CASES: Record<string, 'none' | 'missing' | 'early' | 'overtime'> = {
   'e2_2026-11-12': 'missing', // Sofiane · sortie non pointée
   'e3_2026-11-10': 'early', // Amina · départ anticipé
   'e7_2026-11-12': 'overtime', // Lyes · départ tardif (+1 h 20)
+  'e1_2026-11-03': 'overtime', // Karim · heures sup. (profile, Figma « Heures sup. »)
 };
 
 const plannedRange =(shifts: Shift[]) => ({
