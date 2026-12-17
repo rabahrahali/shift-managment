@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
 import { Box, Checkbox, Tooltip, Typography } from '@mui/material';
 import { Flag01 } from '@untitled-ui/icons-react';
@@ -19,6 +20,8 @@ interface Props {
   onCell: (emp: Employee, date: string, view: CellView) => void;
   onPaint: (emp: Employee, date: string, view: CellView) => void;
   onDay: (date: string) => void;
+  /** Rendered at the bottom of the card, under the legend (pagination). */
+  footer?: ReactNode;
 }
 
 const paintable = (v: CellView) => v.kind !== 'leave' && v.kind !== 'outOfContract';
@@ -28,7 +31,7 @@ const DAY_COL = 26;
 const HOURS_COL = 80;
 
 /** Month grid: one narrow column per day with shift codes, monthly hours on the right. */
-export default function MonthGrid({ employees, days, idx, onCell, onPaint, onDay }: Props) {
+export default function MonthGrid({ employees, days, idx, onCell, onPaint, onDay, footer }: Props) {
   const { selection, pending, paintId, checked, set } = usePlanningUi();
   const painting = useRef(false);
   useEffect(() => {
@@ -37,7 +40,8 @@ export default function MonthGrid({ employees, days, idx, onCell, onPaint, onDay
     return () => window.removeEventListener('mouseup', stop);
   }, []);
 
-  const activeDate = selection?.date;
+  // Only a day selection (click on the column header) highlights the whole column; a cell selection highlights the cell alone.
+  const activeDate = selection?.type === 'day' ? selection.date : undefined;
   const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const allChecked = employees.length > 0 && employees.every((e) => checked.includes(e.id));
   const someChecked = !allChecked && employees.some((e) => checked.includes(e.id));
@@ -72,14 +76,15 @@ export default function MonthGrid({ employees, days, idx, onCell, onPaint, onDay
                 const holiday = HOLIDAYS[d];
                 const header = (
                   <Box component="th" key={d} onClick={() => onDay(d)} tabIndex={0}
-                    aria-label={`Voir la journée du ${dayjs(d).format('dddd D MMMM')}${holiday ? ` (${holiday})` : ''}`}
+                    aria-label={`Voir la journée du ${dayjs(d).format('dddd D MMMM')}${today ? ' (aujourd’hui)' : ''}${holiday ? ` (${holiday})` : ''}`}
+                    aria-current={today ? 'date' : undefined}
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onDay(d); } }}
                     sx={{
                       ...th, p: 0, position: 'relative', textAlign: 'center', cursor: 'pointer', borderLeft: `1px solid ${gray[100]}`, bgcolor: colBg(d),
                       borderBottom: th.borderBottom,
                       '&:hover': { bgcolor: brandTint }, '&:focus-visible': { outline: `2px solid ${brand.focus}`, outlineOffset: -2 },
                     }}>
-                    <Box sx={{ color: today ? 'brand.text' : isWeekend(d) ? 'grey.400' : 'grey.500', lineHeight: '18px' }}>{dayjs(d).format('dd')}</Box>
+                    <Box sx={{ color: today ? 'brand.text' : isWeekend(d) ? 'grey.400' : 'grey.500', fontWeight: today ? 700 : 600, lineHeight: '18px' }}>{dayjs(d).format('dd')}</Box>
                     <Box sx={{
                       mx: 'auto', mt: 0.5, width: 22, height: 22, borderRadius: '50%', display: 'grid', placeItems: 'center',
                       fontWeight: 600, color: today ? 'common.white' : 'grey.700', bgcolor: today ? 'primary.main' : 'transparent',
@@ -148,6 +153,7 @@ export default function MonthGrid({ employees, days, idx, onCell, onPaint, onDay
         </Box>
       )}
       <Legend />
+      {footer}
     </Box>
   );
 }

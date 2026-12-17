@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
 import { Box, Checkbox, Typography } from '@mui/material';
 import dayjs from 'dayjs';
@@ -18,12 +19,14 @@ interface Props {
   onCell: (emp: Employee, date: string, view: CellView) => void;
   onPaint: (emp: Employee, date: string, view: CellView) => void;
   onDay: (date: string) => void;
+  /** Rendered at the bottom of the card, under the legend (pagination). */
+  footer?: ReactNode;
 }
 
 const paintable = (v: CellView) => v.kind !== 'leave' && v.kind !== 'outOfContract';
 
 /** Week grid: sticky employee column, one column per day, hours column */
-export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay }: Props) {
+export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay, footer }: Props) {
   const { selection, pending, paintId, checked, set } = usePlanningUi();
   const painting = useRef(false);
   useEffect(() => {
@@ -32,7 +35,8 @@ export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay 
     return () => window.removeEventListener('mouseup', stop);
   }, []);
 
-  const activeDate = selection?.date;
+  // Only a day selection (click on the column header) highlights the whole column; a cell selection highlights the cell alone.
+  const activeDate = selection?.type === 'day' ? selection.date : undefined;
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const allChecked = employees.length > 0 && employees.every((e) => checked.includes(e.id));
   const someChecked = !allChecked && employees.some((e) => checked.includes(e.id));
@@ -64,9 +68,19 @@ export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay 
                 return (
                   <Box component="th" key={d} onClick={() => onDay(d)} tabIndex={0} aria-label={`Voir la journée du ${dayjs(d).format('dddd D MMMM')}`}
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onDay(d); } }}
-                    sx={{ ...th, cursor: 'pointer', borderLeft: `1px solid ${gray[100]}`, '&:focus-visible': { outline: `2px solid ${brand.focus}`, outlineOffset: -2 }, bgcolor: active ? brandTint : 'background.paper', '&:hover': { bgcolor: brandTint } }}>
-                    <Box sx={{ color: today ? 'brand.text' : 'grey.700', fontWeight: today ? 600 : 500 }}>{fmtDayHeader(d)}</Box>
-                    <Box sx={{ color: today ? 'brand.text' : 'grey.500', fontWeight: 400 }}>{today ? 'Aujourd’hui' : isWeekend(d) ? 'Week-end' : ' '}</Box>
+                    aria-current={today ? 'date' : undefined}
+                    sx={{
+                      ...th, cursor: 'pointer', borderLeft: `1px solid ${gray[100]}`, '&:focus-visible': { outline: `2px solid ${brand.focus}`, outlineOffset: -2 },
+                      bgcolor: active ? brandTint : 'background.paper', '&:hover': { bgcolor: brandTint },
+                    }}>
+                    <Box sx={{ color: today ? 'brand.text' : 'grey.700', fontWeight: today ? 700 : 500 }}>{fmtDayHeader(d)}</Box>
+                    {today ? (
+                      <Box component="span" sx={{ display: 'inline-block', mt: 0.5, px: 1.5, borderRadius: 999, bgcolor: brand.main, color: 'common.white', fontSize: 11, fontWeight: 600, lineHeight: '18px' }}>
+                        Aujourd’hui
+                      </Box>
+                    ) : (
+                      <Box sx={{ color: 'grey.500', fontWeight: 400 }}>{isWeekend(d) ? 'Week-end' : ' '}</Box>
+                    )}
                   </Box>
                 );
               })}
@@ -129,6 +143,7 @@ export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay 
         </Box>
       )}
       <Legend />
+      {footer}
     </Box>
   );
 }

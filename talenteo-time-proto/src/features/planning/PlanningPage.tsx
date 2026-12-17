@@ -3,6 +3,7 @@ import { Box, Button } from '@mui/material';
 import { CalendarPlus01, Send01 } from '@untitled-ui/icons-react';
 import PageHeader from '../../components/AppShell/PageHeader';
 import ShiftSelect from '../../components/ShiftSelect';
+import TablePagination from '../../components/TablePagination';
 import { useIsMobile, useIsWideDesktop } from '../../hooks/useIsMobile';
 import { useUiStore } from '../../store/useUiStore';
 import { beginHistoryBatch, endHistoryBatch, useAppStore } from '../../store/useAppStore';
@@ -32,6 +33,8 @@ export default function PlanningPage() {
   const ui = usePlanningUi();
   const { view, weekStart, month, selection, paintId, pending, search, filters, set } = ui;
   const [selectOpen, setSelectOpen] = useState(false);
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
 
   const idx = useMemo(() => buildIndex({ shifts, schedule, absences }), [shifts, schedule, absences]);
   const days = view === 'month' ? monthDays(month) : weekDays(weekStart);
@@ -117,13 +120,26 @@ export default function PlanningPage() {
   const paintShift = shifts.find((s) => s.id === paintId);
   const onDay = (d: string) => set({ selection: { type: 'day', date: d }, paintId: null });
   const onMobileCell = (emp: Employee, date: string, v: CellView) => (paintId ? paint(emp, date, v) : openCell(emp, date, v));
+  // Pagination of the employee rows (search / filters can shrink the list: clamp the page).
+  const pageCount = Math.max(1, Math.ceil(visible.length / pageSize));
+  const current = Math.min(page, pageCount - 1);
+  const pageEmployees = visible.slice(current * pageSize, (current + 1) * pageSize);
+  const pagination = visible.length > 0 && (
+    <TablePagination page={current} pageSize={pageSize} total={visible.length} onPageChange={setPage} pageSizes={[5, 10, 25, 50]}
+      onPageSizeChange={(s) => { setPageSize(s); setPage(0); }} />
+  );
   const grid = isMobile
-    ? (view === 'month'
-      ? <MobileMonth employees={visible} days={days} idx={idx} onDay={onDay} onCell={onMobileCell} />
-      : <MobileDayList employees={visible} days={days} idx={idx} onDay={onDay} onCell={onMobileCell} />)
+    ? (
+      <>
+        {view === 'month'
+          ? <MobileMonth employees={pageEmployees} days={days} idx={idx} onDay={onDay} onCell={onMobileCell} />
+          : <MobileDayList employees={pageEmployees} days={days} idx={idx} onDay={onDay} onCell={onMobileCell} />}
+        {pagination && <Box sx={{ mt: 4, border: 1, borderColor: 'grey.200', borderRadius: '12px', overflow: 'hidden', bgcolor: 'background.paper', '& > *': { borderTop: 0 } }}>{pagination}</Box>}
+      </>
+    )
     : (view === 'month'
-      ? <MonthGrid employees={visible} days={days} idx={idx} onCell={openCell} onPaint={paint} onDay={onDay} />
-      : <WeekGrid employees={visible} days={days} idx={idx} onCell={openCell} onPaint={paint} onDay={onDay} />);
+      ? <MonthGrid employees={pageEmployees} days={days} idx={idx} onCell={openCell} onPaint={paint} onDay={onDay} footer={pagination} />
+      : <WeekGrid employees={pageEmployees} days={days} idx={idx} onCell={openCell} onPaint={paint} onDay={onDay} footer={pagination} />);
   // From 1440px the panel docks next to the page (the sidebar collapses to make room);
   // below, it floats over the grid so the header and toolbar keep their layout.
   const panelOpen = !!selection && wide;
