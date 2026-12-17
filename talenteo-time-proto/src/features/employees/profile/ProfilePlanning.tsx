@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ComponentType, KeyboardEvent, ReactNode, SVGProps } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Box, Button, IconButton, Link, Typography } from '@mui/material';
-import { Calendar, ChevronLeft, ChevronRight, Clock, LayoutRight, Plus, RefreshCcw01, SlashCircle01, Trash01, UserCheck01 } from '@untitled-ui/icons-react';
+import { Calendar, ChevronLeft, ChevronRight, Clock, Plus, RefreshCcw01, SlashCircle01, Trash01, UserCheck01 } from '@untitled-ui/icons-react';
 import dayjs from 'dayjs';
 import ConfirmDialog from '../../../components/ConfirmDialog';
 import DayStatusChip from '../../../components/DayStatusChip';
@@ -10,9 +10,10 @@ import ShiftChip from '../../../components/ShiftChip';
 import StatusBadge from '../../../components/StatusBadge';
 import type { BadgeTone } from '../../../components/StatusBadge';
 import { toast } from '../../../components/toast';
-import { useIsMobile } from '../../../hooks/useIsMobile';
+import { useIsMobile, useIsWideDesktop } from '../../../hooks/useIsMobile';
 import { useAppStore } from '../../../store/useAppStore';
 import { usePunchStore } from '../../../store/usePunchStore';
+import { useUiStore } from '../../../store/useUiStore';
 import { buildIndex } from '../../../domain/planning';
 import {
   PLANNING_HORIZON, TODAY, addDays, addMonths, fmtDate, fmtMonth, fmtRange, isOvernight, monthDays, startOfMonth, sundayOf, weekDays,
@@ -28,7 +29,6 @@ import type { PeriodStatus, ProfileDay } from './profileDay';
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const DETAIL_WIDTH = 300;
 const PERIOD_BADGE: Record<PeriodStatus, [BadgeTone, string]> = {
   ended: ['gray', 'Terminé'],
   current: ['success', 'En cours'],
@@ -71,8 +71,7 @@ export default function ProfilePlanning({ employee }: { employee: Employee }) {
   const manual = usePunchStore((s) => s.manual);
   const idx = useMemo(() => buildIndex({ schedule, shifts, absences }), [schedule, shifts, absences]);
   const [month, setMonth] = useState(startOfMonth(TODAY));
-  const [selected, setSelected] = useState<string | null>(TODAY);
-  const [showDetail, setShowDetail] = useState(true);
+  const [selected, setSelected] = useState<string | null>(null);
   const [assign, setAssign] = useState({ open: false, key: 0, checked: [] as string[] });
   const [removing, setRemoving] = useState<ModelAssignment | null>(null);
 
@@ -80,19 +79,16 @@ export default function ProfilePlanning({ employee }: { employee: Employee }) {
   const counts = monthCounts(monthDays(month).filter((d) => d <= TODAY).map(dayOf));
   const periods = assignments.filter((a) => a.employeeId === employee.id).sort((a, b) => b.startDate.localeCompare(a.startDate));
   const inMonth = (d: string) => d.startsWith(month.slice(0, 7));
-  const fallback = inMonth(TODAY) ? TODAY : month;
-  // On a phone the detail always sits under the calendar.
-  const shown = selected ?? (isMobile ? fallback : null);
-  const detailOpen = !!shown && (isMobile || showDetail);
+  // Like the planning: from 1440px the day panel docks next to the page, below it slides over it.
+  const wide = useIsWideDesktop();
+  const setPanelDocked = useUiStore((s) => s.setPanelDocked);
+  const docked = !!selected && wide;
+  useEffect(() => { setPanelDocked(docked); }, [docked, setPanelDocked]);
+  useEffect(() => () => setPanelDocked(false), [setPanelDocked]);
   const removingName = models.find((m) => m.id === removing?.modelId)?.name ?? 'Modèle';
 
-  const goMonth = (m: string) => { setMonth(m); setSelected(m === startOfMonth(TODAY) ? TODAY : null); };
-  const pick = (d: string) => { if (!inMonth(d)) setMonth(startOfMonth(d)); setSelected(d); setShowDetail(true); };
-  const toggleDetail = () => {
-    if (detailOpen) { setShowDetail(false); return; }
-    setShowDetail(true);
-    if (!selected) setSelected(fallback);
-  };
+  const goMonth = (m: string) => { setMonth(m); setSelected(null); };
+  const pick = (d: string) => { if (!inMonth(d)) setMonth(startOfMonth(d)); setSelected(d); };
   const openAssign = () => {
     // The dialog targets the planning's checked employees: this one only, restored on close.
     const ui = usePlanningUi.getState();
@@ -111,22 +107,15 @@ export default function ProfilePlanning({ employee }: { employee: Employee }) {
   };
 
   const monthNav = (
-    <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', width: isMobile ? '100%' : 'auto' }}>
-      <Box sx={{ display: 'flex', gap: isMobile ? 1.5 : 2, flex: isMobile ? '1 1 100%' : 'none' }}>
+    <Box sx={{ display: 'flex', gap: isMobile ? 1.5 : 2, width: isMobile ? '100%' : 'auto' }}>
         <IconButton aria-label="Mois précédent" onClick={() => goMonth(addMonths(month, -1))} sx={navButton}><ChevronLeft /></IconButton>
         <Box aria-live="polite" sx={{ ...navButton, px: isMobile ? 2 : 4, flex: isMobile ? 1 : 'none', minWidth: 0, fontSize: 14, fontWeight: 600, color: 'grey.700', whiteSpace: 'nowrap' }}>{fmtMonth(month)}</Box>
         <IconButton aria-label="Mois suivant" onClick={() => goMonth(addMonths(month, 1))} sx={navButton}><ChevronRight /></IconButton>
-        <Button variant="outlined" onClick={() => goMonth(startOfMonth(TODAY))} sx={{ flexShrink: 0 }}>Aujourd’hui</Button>
-      </Box>
-      {!isMobile && (
-        <Button variant="outlined" startIcon={<LayoutRight />} aria-pressed={detailOpen} onClick={toggleDetail}>
-          {detailOpen ? 'Masquer le détail' : 'Afficher le détail'}
-        </Button>
-      )}
+      <Button variant="outlined" onClick={() => goMonth(startOfMonth(TODAY))} sx={{ flexShrink: 0 }}>Aujourd’hui</Button>
     </Box>
   );
 
-  const detailDay = detailOpen && shown ? dayOf(shown) : null;
+  const detailDay = selected ? dayOf(selected) : null;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: isMobile ? 8 : 10 }}>
@@ -149,21 +138,19 @@ export default function ProfilePlanning({ employee }: { employee: Employee }) {
           <Kpi label="Absences" value={counts.absences} />
           <Kpi label="Pointages manquants" value={counts.missing} />
         </Box>
-        <Box sx={{ display: 'grid', gridTemplateColumns: !isMobile && detailDay ? `minmax(0, 1fr) ${DETAIL_WIDTH}px` : 'minmax(0, 1fr)', gap: 4, alignItems: 'start' }}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-            <MonthGrid month={month} dayOf={dayOf} selected={detailDay ? shown : null} onPick={pick} compact={isMobile} />
-            <Legend />
-          </Box>
-          {detailDay && (
-            <ProfileDayDetail
-              employee={employee}
-              day={detailDay}
-              onPrev={() => pick(addDays(detailDay.date, -1))}
-              onNext={() => pick(addDays(detailDay.date, 1))}
-              onClose={isMobile ? undefined : () => setShowDetail(false)}
-            />
-          )}
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <MonthGrid month={month} dayOf={dayOf} selected={selected} onPick={pick} compact={isMobile} />
+          <Legend />
         </Box>
+        {detailDay && (
+          <ProfileDayDetail
+            employee={employee}
+            day={detailDay}
+            onPrev={() => pick(addDays(detailDay.date, -1))}
+            onNext={() => pick(addDays(detailDay.date, 1))}
+            onClose={() => setSelected(null)}
+          />
+        )}
       </Box>
 
       <AssignModelDialog key={assign.key} open={assign.open} initialStart={addDays(TODAY, 1)} until={PLANNING_HORIZON} onClose={closeAssign} />

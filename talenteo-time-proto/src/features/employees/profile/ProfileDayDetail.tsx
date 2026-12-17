@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Box, Button, Divider, IconButton, Link, Typography } from '@mui/material';
-import { ChevronLeft, ChevronRight, XClose } from '@untitled-ui/icons-react';
-import dayjs from 'dayjs';
+import { Box, Button, IconButton, Link, Typography } from '@mui/material';
+import { ChevronLeft, ChevronRight } from '@untitled-ui/icons-react';
+import SidePanel from '../../../components/SidePanel';
 import ShiftChip from '../../../components/ShiftChip';
 import StatusBadge from '../../../components/StatusBadge';
 import { RestIcon } from '../../../components/ShiftPalette';
@@ -25,8 +25,7 @@ interface Props {
   day: ProfileDay;
   onPrev: () => void;
   onNext: () => void;
-  /** Shows a close button (desktop, next to the calendar). */
-  onClose?: () => void;
+  onClose: () => void;
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -47,7 +46,7 @@ const Fact = ({ label, value }: { label: string; value: string }) => (
   </Box>
 );
 
-/** Day detail of the employee profile planning (next to the calendar, under it on a phone): planned schedule, origin, punches, manual punch entry. */
+/** Day detail of the employee profile planning, in the side panel like the planning cell: planned schedule, origin, punches, manual punch entry. */
 export default function ProfileDayDetail({ employee, day, onPrev, onNext, onClose }: Props) {
   const navigate = useNavigate();
   const { assignments, models } = useAppStore();
@@ -139,24 +138,19 @@ export default function ProfileDayDetail({ employee, day, onPrev, onNext, onClos
     <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography sx={{ fontSize: 12, lineHeight: '18px', fontWeight: 600, color: 'brand.text' }}>Journée sélectionnée</Typography>
-        <Typography component="h3" sx={{ fontSize: 18, lineHeight: '28px', fontWeight: 600, color: 'grey.900' }}>{cap(fmtLongDate(day.date))}</Typography>
+        <Typography variant="h2" sx={{ fontSize: 20, lineHeight: '30px', fontWeight: 600, color: 'grey.900' }}>{cap(fmtLongDate(day.date))}</Typography>
         {status && <StatusBadge tone={status[0]} sx={{ mt: 1 }}>{status[1]}</StatusBadge>}
       </Box>
-      <Box sx={{ display: 'flex', gap: 0.5, mt: -1, mr: -1.5 }}>
+      <Box sx={{ display: 'flex', gap: 0.5, mt: -1.5 }}>
         <IconButton aria-label="Jour précédent" onClick={onPrev}><ChevronLeft /></IconButton>
         <IconButton aria-label="Jour suivant" onClick={onNext}><ChevronRight /></IconButton>
-        {onClose && <IconButton aria-label="Fermer le détail" onClick={onClose}><XClose /></IconButton>}
       </Box>
     </Box>
   );
 
   return (
-    <Box component="section" aria-label={`Détail du ${dayjs(day.date).format('D MMMM')}`}
-      sx={{ border: 1, borderColor: 'grey.200', borderRadius: '12px', bgcolor: 'background.paper', p: 4 }}>
-      {heading}
-      <Divider sx={{ mt: 4, mx: -4 }} />
-      <Box sx={{ mt: -1 }}>{body}</Box>
-      {punchActions && <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 3, mt: 4 }}>{punchActions}</Box>}
-    </Box>
+    <SidePanel open onClose={onClose} header={heading} footer={punchActions || undefined}>
+      <Box sx={{ mt: -5 }}>{body}</Box>
+    </SidePanel>
   );
 }
