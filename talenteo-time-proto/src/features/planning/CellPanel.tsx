@@ -16,14 +16,14 @@ import { fmtDate, fmtLongDate, fmtRange, isOvernight } from '../../domain/time';
 import { cellView } from '../../domain/planning';
 import type { PlanningIndex } from '../../domain/planning';
 import { entryId } from '../../domain/schedule';
-import { punchMinutes, punchParts, punchSummary } from '../../domain/punches';
-import type { ManualPunch } from '../../domain/punches';
+import { punchSummary } from '../../domain/punches';
 import type { Employee, Shift } from '../../data/types';
 import type { DayValue } from '../../domain/schedule';
 import ModelPicker from './ModelPicker';
 import ShiftOptions, { PanelCard, PanelIconButton } from './ShiftOptions';
 import PunchSection, { PanelNote, PunchForm } from './PunchSection';
 import type { PunchDraft, PunchErrors } from './PunchSection';
+import { checkPunchDraft, startPunchDraft } from './punchDraft';
 
 interface Props {
   employee: Employee | null;
@@ -91,32 +91,14 @@ export default function CellPanel({ employee, date, idx, until, onClose }: Props
   // ---- Manual punch ----
   const startPunch = () => {
     if (!punches) return;
-    const a = punchParts(date, punches.in ?? punches.start);
-    const b = punchParts(date, punches.out ?? punches.end);
-    setState((s) => ({ ...s, mode: 'punch', errors: {}, draft: { inDate: a.date, inTime: a.time, outDate: b.date, outTime: b.time, comment: '' } }));
+    setState((s) => ({ ...s, mode: 'punch', errors: {}, draft: startPunchDraft(date, punches) }));
   };
   const savePunch = () => {
-    const d = state.draft;
-    if (!d || !punches) return;
-    const errors: PunchErrors = {};
-    if (!d.inDate) errors.inDate = 'Date requise';
-    if (!d.inTime) errors.inTime = 'Heure requise';
-    if (!d.outDate) errors.outDate = 'Date requise';
-    if (!d.outTime) errors.outTime = 'Heure requise';
-    if (!d.comment.trim()) errors.comment = 'Indiquez la raison de la saisie (elle est tracée).';
-    const inMin = d.inDate && d.inTime ? punchMinutes(date, d.inDate, d.inTime) : undefined;
-    const outMin = d.outDate && d.outTime ? punchMinutes(date, d.outDate, d.outTime) : undefined;
-    if (inMin !== undefined && outMin !== undefined && outMin <= inMin) errors.outTime = 'Le départ doit suivre l’arrivée.';
-    if (Object.keys(errors).length) { setState((s) => ({ ...s, errors })); return; }
-    // Only what differs from the badge data is stored as manual.
-    const p: ManualPunch = { comment: d.comment.trim() };
-    const changedIn = inMin !== punches.in;
-    const changedOut = outMin !== punches.out;
-    if (changedIn) { p.inDate = d.inDate; p.inTime = d.inTime; }
-    if (changedOut) { p.outDate = d.outDate; p.outTime = d.outTime; }
-    usePunchStore.getState().savePunch(employee.id, date, p);
-    const what = changedIn && changedOut ? 'arrivée et départ saisis' : changedIn ? 'arrivée saisie' : changedOut ? 'départ saisi' : 'commentaire ajouté';
-    toast.success('Pointage enregistré', `${employee.name} · ${fmtDate(date, 'D MMM')} : ${what}. La saisie est tracée.`);
+    if (!state.draft || !punches) return;
+    const r = checkPunchDraft(date, state.draft, punches);
+    if ('errors' in r) { setState((s) => ({ ...s, errors: r.errors })); return; }
+    usePunchStore.getState().savePunch(employee.id, date, r.punch);
+    toast.success('Pointage enregistré', `${employee.name} · ${fmtDate(date, 'D MMM')} : ${r.what}. La saisie est tracée.`);
     setMode('detail');
   };
 

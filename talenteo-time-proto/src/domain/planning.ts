@@ -25,8 +25,9 @@ export const buildIndex = (d: Pick<AppData, 'schedule' | 'shifts' | 'absences'>)
   absences: d.absences,
 });
 
+/** Validated leave on that day (pending requests don't change the planning). */
 export const absenceOn = (idx: PlanningIndex, employeeId: string, date: string) =>
-  idx.absences.find((a) => a.employeeId === employeeId && a.from <= date && a.to >= date);
+  idx.absences.find((a) => a.employeeId === employeeId && a.from <= date && a.to >= date && a.status !== 'pending');
 
 export const isOutOfContract = (e: Employee, date: string) => !!e.contractEnd && date > e.contractEnd;
 

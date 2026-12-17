@@ -58,12 +58,14 @@ interface AppState extends AppData {
   publish: (entryIds: string[]) => void;
   /** Every draft goes back to its last published value. */
   discardDrafts: () => void;
+  /** Employee cancels a pending leave request (Mon planning). */
+  cancelAbsence: (employeeId: string, from: string) => void;
   undo: () => void;
   redo: () => void;
 }
 
 /** Bump when the seed or the data shape changes: stored data is then replaced by the seed. */
-const DATA_VERSION = 4;
+const DATA_VERSION = 6;
 
 export const useAppStore = create<AppState>()(
   persist(
@@ -156,6 +158,7 @@ export const useAppStore = create<AppState>()(
             : e)),
         };
       }); },
+      cancelAbsence: (employeeId, from) => set((s) => ({ absences: s.absences.filter((a) => !(a.employeeId === employeeId && a.from === from && a.status === 'pending')) })),
       discardDrafts: () => {
         clearHistory();
         set((s) => ({

@@ -1,9 +1,9 @@
 import type { Employee, ModelAssignment, PlanningModel, ScheduleEntry } from '../data/types';
 import { TODAY } from './time';
 
-/** Assignments still running today or later. */
+/** Published assignments still running today or later. */
 export const currentAssignments = (assignments: ModelAssignment[]) =>
-  assignments.filter((a) => !a.endDate || a.endDate >= TODAY);
+  assignments.filter((a) => !a.draft && (!a.endDate || a.endDate >= TODAY));
 
 /** Employees on a model: those in the prototype + those outside its scope (to match Figma counts). */
 export const modelHeadcount = (model: PlanningModel, assignments: ModelAssignment[]) =>

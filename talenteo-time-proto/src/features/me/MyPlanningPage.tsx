@@ -1,19 +1,23 @@
 import { useMemo, useState } from 'react';
 import { Box, Button, IconButton, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
-import { Calendar, ChevronLeft, ChevronRight, Clock, Users01 } from '@untitled-ui/icons-react';
+import { Calendar, CalendarCheck01, CalendarHeart01, CalendarMinus01, Check, ChevronLeft, ChevronRight, Clock, Flag01, Users01 } from '@untitled-ui/icons-react';
 import dayjs from 'dayjs';
 import type { KeyboardEvent, ReactNode } from 'react';
 import PageHeader from '../../components/AppShell/PageHeader';
 import ShiftChip from '../../components/ShiftChip';
 import DayStatusChip from '../../components/DayStatusChip';
+import StatusBadge from '../../components/StatusBadge';
+import ConfirmDialog from '../../components/ConfirmDialog';
+import { toast } from '../../components/toast';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useAppStore } from '../../store/useAppStore';
 import { buildIndex } from '../../domain/planning';
 import { CURRENT_USER } from '../../domain/history';
 import {
-  HOLIDAYS, TODAY, addDays, addMonths, fmtBreak, fmtDayHeader, fmtDuration, fmtLongDate, fmtMonth, fmtRange,
-  fmtWeekRange, isWeekend, monthDays, startOfMonth, sundayOf, weekDays, workedMin,
+  HOLIDAYS, TODAY, addDays, addMonths, fmtBreak, fmtDuration, fmtLongDate, fmtMonth, fmtRange,
+  fmtWeekRange, isWeekend, monthDays, shiftRanges, startOfMonth, sundayOf, weekDays, workedMin,
 } from '../../domain/time';
+import type { Absence, Shift } from '../../data/types';
 import { brand, gray } from '../../theme';
 import { ME_ID, myDay, myDayLabel } from './myDay';
 import type { MyDay } from './myDay';
@@ -23,12 +27,13 @@ type View = 'week' | 'month';
 
 const line = `1px solid ${gray[200]}`;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-/** Weekend and holiday columns are tinted, like the manager planning. */
+/** Weekend and holiday days are tinted, like the manager planning. */
 const dayBg = (d: string) => (HOLIDAYS[d] ? gray[100] : isWeekend(d) ? gray[50] : 'background.paper');
+const DETAIL_WIDTH = 320;
 
 /**
  * "Mon planning" (employee space): the employee's own published schedule, read-only.
- * A detail card for the chosen day (today by default) above a week or month calendar.
+ * Week (one row per day) or month calendar, with the chosen day's detail next to it (under it on a phone).
  */
 export default function MyPlanningPage() {
   const isMobile = useIsMobile();
@@ -80,6 +85,10 @@ export default function MyPlanningPage() {
   const today = <Button variant="outlined" onClick={goToday} sx={{ flexShrink: 0 }}>Aujourd’hui</Button>;
 
   const calendarProps = { dayOf, selected, onSelect: setSelected };
+  const calendar = view === 'week'
+    ? <WeekAgenda days={weekDays(weekStart)} {...calendarProps} />
+    : <MonthCalendar month={month} compact={isMobile} {...calendarProps} />;
+  const detail = <DayDetail key={selected} employeeId={me.id} date={selected} day={dayOf(selected)} team={me.team} isMobile={isMobile} />;
 
   return (
     <Box>
@@ -95,10 +104,12 @@ export default function MyPlanningPage() {
             {dateNav}{today}<Box sx={{ ml: 'auto' }}>{viewToggle}</Box>
           </Box>
         )}
-        <DayDetail date={selected} day={dayOf(selected)} team={me.team} isMobile={isMobile} />
-        {view === 'week'
-          ? (isMobile ? <WeekAgenda days={weekDays(weekStart)} {...calendarProps} /> : <WeekCalendar days={weekDays(weekStart)} {...calendarProps} />)
-          : <MonthCalendar month={month} compact={isMobile} {...calendarProps} />}
+        {isMobile ? <>{calendar}{detail}</> : (
+          <Box sx={{ display: 'grid', gridTemplateColumns: `minmax(0, 1fr) ${DETAIL_WIDTH}px`, gap: 4, alignItems: 'start' }}>
+            {calendar}
+            <Box sx={{ position: 'sticky', top: 16 }}>{detail}</Box>
+          </Box>
+        )}
       </Box>
     </Box>
   );
@@ -118,35 +129,112 @@ function Detail({ icon, label, value }: { icon: ReactNode; label: string; value:
   );
 }
 
-function DayDetail({ date, day, team, isMobile }: { date: string; day: MyDay; team: string; isMobile: boolean }) {
-  const when = date === TODAY ? 'Aujourd’hui' : fmtDayHeader(date);
-  const lead = day.kind === 'shift'
-    ? <ShiftChip code={day.shifts[0].code} color={day.shifts[0].color} size="compact" sx={{ minWidth: 36, height: 24 }} />
-    : day.kind !== 'none' && <DayStatusChip status={day.kind} iconOnly sx={{ width: 36, minHeight: 24, px: 0, py: 0.5, flexShrink: 0 }} />;
+/** "06:00 – 14:00" */
+const spaced = (s: Shift) => fmtRange(s).replace(/–/g, ' – ');
+const plural = (n: number, w: string) => `${n} ${w}${n > 1 ? 's' : ''}`;
+/** Time between the end of one shift and the start of the next (split day). */
+const breakBetween = (shifts: Shift[]) => {
+  const r = shifts.flatMap((s) => shiftRanges(s)).sort((a, b) => a[0] - b[0]);
+  return r.slice(1).reduce((sum, [a], i) => sum + Math.max(0, a - r[i][1]), 0);
+};
+const shortDay = (d: string) => cap(dayjs(d).format('ddd D').replace('.', ''));
+
+function LeaveDetails({ absence }: { absence: Absence }) {
+  const single = absence.from === absence.to;
+  const pending = absence.status === 'pending';
+  const balance = absence.balanceAfter;
+  return (
+    <>
+      <Detail icon={<CalendarHeart01 />} label="Type" value={single ? `${absence.type} · journée entière` : absence.type} />
+      {single
+        ? <Detail icon={<Calendar />} label="Décompte" value={`${plural(absence.daysCounted, 'jour')} décompté${absence.daysCounted > 1 ? 's' : ''}`} />
+        : <Detail icon={<Calendar />} label="Période" value={`${shortDay(absence.from)} → ${shortDay(absence.to)} ${dayjs(absence.to).format('MMM')} · ${plural(absence.daysCounted, 'jour')} décomptés`} />}
+      {pending
+        ? <Detail icon={<Clock />} label="Statut" value={`En attente de validation par ${CURRENT_USER}`} />
+        : absence.validatedBy && <Detail icon={<Check />} label="Validé par" value={`${absence.validatedBy}${absence.validatedOn ? ` · le ${dayjs(absence.validatedOn).format('D MMM YYYY')}` : ''}`} />}
+      {balance !== undefined && (
+        <Detail icon={<CalendarCheck01 />} label={pending ? 'Solde après validation' : 'Solde après congé'} value={`${plural(balance, 'jour')} restant${balance > 1 ? 's' : ''}`} />
+      )}
+    </>
+  );
+}
+
+function DayDetail({ employeeId, date, day, team, isMobile }: { employeeId: string; date: string; day: MyDay; team: string; isMobile: boolean }) {
+  const [confirm, setConfirm] = useState(false);
+  const multi = day.kind === 'shift' && day.shifts.length > 1;
+  const when = date === TODAY ? 'Aujourd’hui' : cap(dayjs(date).format('dddd D'));
+  const title = multi ? `${when} · ${day.shifts.length} horaires` : `${when} · ${myDayLabel(day)}`;
   const worked = day.kind === 'shift' ? day.shifts.reduce((sum, s) => sum + workedMin(s), 0) : 0;
+  const lead = day.kind === 'shift'
+    ? !multi && <ShiftChip code={day.shifts[0].code} color={day.shifts[0].color} size="compact" sx={{ minWidth: 36, height: 24 }} />
+    : day.kind === 'leave'
+      ? <DayStatusChip status="leave" sx={{ width: 'auto', minHeight: 28, flexShrink: 0, px: 2 }} />
+      : day.kind !== 'none' && <DayStatusChip status={day.kind} iconOnly sx={{ width: 36, minHeight: 24, px: 0, py: 0.5, flexShrink: 0 }} />;
+  const badge = multi ? <StatusBadge tone="gray">{fmtDuration(worked)}</StatusBadge>
+    : day.kind === 'leave' ? (day.absence.status === 'pending' ? <StatusBadge tone="warning">En attente</StatusBadge> : <StatusBadge tone="success">Validé</StatusBadge>)
+      : null;
+  const teamRow = <Detail icon={<Users01 />} label="Équipe" value={`${team} · ${CURRENT_USER} (responsable)`} />;
+
+  const cancel = () => {
+    if (day.kind !== 'leave') return;
+    useAppStore.getState().cancelAbsence(employeeId, day.absence.from);
+    setConfirm(false);
+    toast.success('Demande annulée', `${day.absence.type} du ${dayjs(day.absence.from).format('D')} au ${dayjs(day.absence.to).format('D MMM')} : la demande est retirée.`);
+  };
 
   return (
     <Box component="section" aria-label="Détail du jour" sx={{ border: line, borderRadius: '12px', bgcolor: 'background.paper', p: isMobile ? 4 : 5, display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, minWidth: 0 }}>
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 3, minWidth: 0 }}>
         {lead}
-        <Box sx={{ minWidth: 0 }}>
-          <Typography sx={{ fontSize: 16, lineHeight: '24px', fontWeight: 600, color: 'grey.900' }} noWrap>{when} · {myDayLabel(day)}</Typography>
-          <Typography sx={{ fontSize: 14, lineHeight: '20px', color: 'grey.600' }} noWrap>{fmtLongDate(date)}</Typography>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Typography sx={{ fontSize: 16, lineHeight: '24px', fontWeight: 600, color: 'grey.900' }}>{title}</Typography>
+          <Typography sx={{ fontSize: 14, lineHeight: '20px', color: 'grey.600' }}>{fmtLongDate(date)}</Typography>
         </Box>
+        {badge && <Box sx={{ flexShrink: 0 }}>{badge}</Box>}
       </Box>
-      <Box sx={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', flexWrap: 'wrap', gap: isMobile ? 3 : '12px 32px' }}>
-        {day.kind === 'shift' && (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        {day.kind === 'shift' && (multi ? (
           <>
-            <Detail icon={<Clock />} label="Horaire" value={day.shifts.map((s) => `${fmtRange(s).replace(/–/g, ' – ')}${s.breakMin ? ` · pause ${fmtBreak(s.breakMin)}` : ''}`).join(' + ')} />
-            <Detail icon={<Calendar />} label="Temps de travail" value={fmtDuration(worked)} />
+            {day.shifts.map((s) => (
+              <Box key={s.id} sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
+                <ShiftChip code={s.code} color={s.color} size="compact" sx={{ minWidth: 36, height: 24 }} />
+                <Box sx={{ fontSize: 14, lineHeight: '20px' }}>
+                  <Box sx={{ color: 'grey.600' }}>{s.name}</Box>
+                  <Box sx={{ color: 'grey.700', fontWeight: 500 }}>{spaced(s)} · {fmtDuration(workedMin(s))}</Box>
+                </Box>
+              </Box>
+            ))}
+            <Detail icon={<Calendar />} label="Temps de travail" value={`${fmtDuration(worked)} · coupure de ${fmtDuration(breakBetween(day.shifts))}`} />
+            {teamRow}
           </>
-        )}
-        {day.kind === 'leave' && (
-          <Detail icon={<Calendar />} label="Absence" value={`${day.absence.type} · du ${dayjs(day.absence.from).format('D MMM')} au ${dayjs(day.absence.to).format('D MMM')}`} />
-        )}
-        {day.kind === 'holiday' && <Detail icon={<Calendar />} label="Jour férié" value={day.name} />}
-        <Detail icon={<Users01 />} label="Équipe" value={`${team} · ${CURRENT_USER} (responsable)`} />
+        ) : (
+          <>
+            <Detail icon={<Clock />} label="Horaire" value={`${spaced(day.shifts[0])}${day.shifts[0].breakMin ? ` · pause ${fmtBreak(day.shifts[0].breakMin)}` : ''}`} />
+            <Detail icon={<Calendar />} label="Temps de travail" value={fmtDuration(worked)} />
+            {teamRow}
+          </>
+        ))}
+        {day.kind === 'leave' && <LeaveDetails absence={day.absence} />}
+        {day.kind === 'holiday' && <><Detail icon={<Flag01 />} label="Jour férié" value={day.name} />{teamRow}</>}
+        {(day.kind === 'rest' || day.kind === 'none') && teamRow}
       </Box>
+      {day.kind === 'leave' && day.absence.status === 'pending' && (
+        <>
+          <Button variant="outlined" color="inherit" fullWidth onClick={() => setConfirm(true)}>Annuler la demande</Button>
+          <ConfirmDialog
+            open={confirm}
+            onClose={() => setConfirm(false)}
+            icon={<CalendarMinus01 />}
+            tone="error"
+            confirmTone="error"
+            title="Annuler la demande ?"
+            text={`${day.absence.type} du ${dayjs(day.absence.from).format('D')} au ${dayjs(day.absence.to).format('D MMM')} : la demande sera retirée et ${CURRENT_USER} n’aura plus à la valider.`}
+            confirmLabel="Annuler la demande"
+            cancelLabel="Garder"
+            onConfirm={cancel}
+          />
+        </>
+      )}
     </Box>
   );
 }
@@ -166,29 +254,6 @@ const cellSx = {
   '&:focus-visible': { outline: `2px solid ${brand.focus}`, outlineOffset: -2 },
 } as const;
 
-/** Desktop week: one column per day, header on top. */
-function WeekCalendar({ days, dayOf, selected, onSelect }: CalendarProps & { days: string[] }) {
-  return (
-    <Box sx={{ border: line, borderRadius: '12px', overflow: 'hidden', display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', bgcolor: 'background.paper' }}>
-      {days.map((d, i) => {
-        const note = d === TODAY ? 'Aujourd’hui' : HOLIDAYS[d] ? `Férié · ${HOLIDAYS[d]}` : isWeekend(d) ? 'Week-end' : '';
-        return (
-          <Box key={d} sx={{ height: 56, p: 2, display: 'flex', flexDirection: 'column', justifyContent: 'center', bgcolor: dayBg(d), borderBottom: line, borderRight: i < 6 ? line : 0, minWidth: 0 }}>
-            <Typography sx={{ fontSize: 12, lineHeight: '18px', fontWeight: 600, color: d === TODAY ? 'brand.text' : 'grey.700' }} noWrap>{fmtDayHeader(d)}</Typography>
-            {note && <Typography sx={{ fontSize: 12, lineHeight: '18px', color: d === TODAY ? 'brand.text' : 'grey.600' }} noWrap>{note}</Typography>}
-          </Box>
-        );
-      })}
-      {days.map((d, i) => (
-        <Box key={d} {...pickable(d, onSelect)} aria-label={fmtLongDate(d)} aria-pressed={d === selected}
-          sx={{ ...cellSx, height: 96, px: 1, py: 1.5, display: 'flex', bgcolor: dayBg(d), borderRight: i < 6 ? line : 0, minWidth: 0 }}>
-          <MyDayChip day={dayOf(d)} size="full" selected={d === selected} />
-        </Box>
-      ))}
-    </Box>
-  );
-}
-
 function DateBadge({ date, size, muted }: { date: string; size: number; muted?: boolean }) {
   const today = date === TODAY;
   return (
@@ -202,19 +267,19 @@ function DateBadge({ date, size, muted }: { date: string; size: number; muted?: 
   );
 }
 
-/** Phone week: one row per day, the date on the left. */
+/** Week (desktop and phone): one row per day, the date on the left (Figma 9622:99994). */
 function WeekAgenda({ days, dayOf, selected, onSelect }: CalendarProps & { days: string[] }) {
   return (
     <Box sx={{ border: line, borderRadius: '12px', overflow: 'hidden', bgcolor: 'background.paper' }}>
       {days.map((d, i) => (
-        <Box key={d} {...pickable(d, onSelect)} aria-label={fmtLongDate(d)} aria-pressed={d === selected}
+        <Box key={d} {...pickable(d, onSelect)} aria-label={fmtLongDate(d)} aria-pressed={d === selected} aria-current={d === TODAY ? 'date' : undefined}
           sx={{ ...cellSx, display: 'flex', height: 64, bgcolor: dayBg(d), borderBottom: i < 6 ? line : 0 }}>
           <Box sx={{ width: 56, flexShrink: 0, borderRight: line, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
             <Typography sx={{ fontSize: 12, lineHeight: '18px', color: d === TODAY ? 'brand.text' : 'grey.600' }}>{dayjs(d).format('dd')}</Typography>
             <DateBadge date={d} size={24} />
           </Box>
           <Box sx={{ flex: 1, minWidth: 0, px: 1, py: 1.5, display: 'flex' }}>
-            <MyDayChip day={dayOf(d)} size="full" selected={d === selected} />
+            <MyDayChip day={dayOf(d)} size="row" selected={d === selected} />
           </Box>
         </Box>
       ))}
@@ -237,25 +302,25 @@ function MonthCalendar({ month, compact, dayOf, selected, onSelect }: CalendarPr
       {heads.map((d, i) => compact ? (
         <Typography key={d} sx={{ py: 2, textAlign: 'center', fontSize: 12, lineHeight: '18px', fontWeight: 500, color: 'grey.600' }}>{dayjs(d).format('dd')}</Typography>
       ) : (
-        <Box key={d} sx={{ height: 56, p: 2, display: 'flex', alignItems: 'flex-start', bgcolor: isWeekend(d) ? gray[50] : 'background.paper', borderBottom: line, borderRight: i < 6 ? line : 0 }}>
-          <Typography sx={{ fontSize: 12, lineHeight: '18px', fontWeight: 600, color: 'grey.700' }}>{cap(dayjs(d).format('ddd').replace('.', ''))}</Typography>
+        <Box key={d} sx={{ height: 36, px: 2, display: 'flex', alignItems: 'center', bgcolor: isWeekend(d) ? gray[50] : 'background.paper', borderRight: i < 6 ? line : 0 }}>
+          <Typography sx={{ fontSize: 12, lineHeight: '18px', fontWeight: 500, color: 'grey.700' }}>{cap(dayjs(d).format('ddd').replace('.', ''))}</Typography>
         </Box>
       ))}
       {cells.map((d, i) => {
         const own = inMonth(d);
-        const content = own && <MyDayChip day={dayOf(d)} size={compact ? 'code' : 'full'} selected={d === selected} />;
         return (
           <Box key={d} {...(own ? pickable(d, onSelect) : {})} aria-label={own ? fmtLongDate(d) : undefined} aria-pressed={own ? d === selected : undefined}
+            aria-current={d === TODAY ? 'date' : undefined}
             sx={{
               ...(own ? cellSx : {}), minWidth: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column',
               borderTop: line, borderLeft: i % 7 ? line : 0, bgcolor: own ? dayBg(d) : gray[50],
               ...(compact
-                ? { height: 60, alignItems: 'center', gap: 1, py: 1.5 }
-                // Desktop: the date on the left, the chip fills the rest of the row (Figma 9636:101814).
-                : { height: 64, flexDirection: 'row', alignItems: 'stretch', gap: 2, p: 2, '& > :first-of-type': { alignSelf: 'flex-start' } }),
+                ? { minHeight: 60, alignItems: 'center', gap: 1, py: 1.5 }
+                // Desktop: the date on top, the chip(s) under it (Figma 9783:125391).
+                : { minHeight: 92, gap: 1.5, p: 2 }),
             }}>
             <DateBadge date={d} size={compact ? 22 : 24} muted={!own} />
-            {content}
+            {own && <MyDayChip day={dayOf(d)} size={compact ? 'code' : 'stack'} selected={d === selected} />}
           </Box>
         );
       })}

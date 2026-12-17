@@ -83,10 +83,15 @@ export const seedAssignments: ModelAssignment[] = [
   assign('a4', 'e4', 'mdl-night'),
   assign('a5', 'e5', 'mdl-std'),
   assign('a6', 'e7', 'mdl-std'),
+  // Employee profile (Karim): an ended period and a prepared one, outside the generated planning range.
+  { id: 'a7', employeeId: 'e1', modelId: 'mdl-night', startDate: '2026-05-31', endDate: '2026-10-31', anchor: 'commonDate', firstCycleDay: 1 },
+  { id: 'a8', employeeId: 'e1', modelId: 'mdl-std', startDate: '2027-01-03', anchor: 'commonDate', firstCycleDay: 1, draft: true },
 ];
 
 export const seedAbsences: Absence[] = [
-  { employeeId: 'e3', from: '2026-11-16', to: '2026-11-17', type: 'Congé annuel', daysCounted: 2, validatedBy: 'Samir K. (RH)', validatedOn: '2026-11-02' },
+  { employeeId: 'e3', from: '2026-11-16', to: '2026-11-17', type: 'Congé annuel', daysCounted: 2, validatedBy: 'Samir K. (RH)', validatedOn: '2026-11-02', balanceAfter: 17 },
+  // Mon planning (Amina): request waiting for her manager
+  { employeeId: 'e3', from: '2026-11-24', to: '2026-11-26', type: 'Congé annuel', daysCounted: 3, status: 'pending', balanceAfter: 15 },
 ];
 
 const entryId = (employeeId: string, date: string) => `${employeeId}_${date}`;
@@ -112,6 +117,9 @@ const buildSchedule = (): ScheduleEntry[] => {
     id: rachid, employeeId: 'e6', date: '2026-11-17', kind: 'shift', shiftIds: ['m'], status: 'draft',
     previous: { kind: 'unplanned', shiftIds: [] }, manual: true, author: 'Samir K.',
   });
+  // Mon planning (Amina): a day with two shifts (Figma "Plusieurs horaires")
+  const amina = entryId('e3', '2026-11-18');
+  byId.set(amina, { id: amina, employeeId: 'e3', date: '2026-11-18', kind: 'shift', shiftIds: ['m', 's'], status: 'published', manual: true, author: 'Samir K.' });
   return [...byId.values()];
 };
 

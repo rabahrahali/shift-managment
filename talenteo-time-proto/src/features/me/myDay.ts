@@ -1,5 +1,6 @@
+import dayjs from 'dayjs';
 import type { Absence, Employee, Shift } from '../../data/types';
-import { absenceOn, isOutOfContract } from '../../domain/planning';
+import { isOutOfContract } from '../../domain/planning';
 import type { PlanningIndex } from '../../domain/planning';
 import { entryId, publishedValue } from '../../domain/schedule';
 import { HOLIDAYS } from '../../domain/time';
@@ -20,7 +21,8 @@ export type MyDay =
  */
 export const myDay = (idx: PlanningIndex, emp: Employee, date: string): MyDay => {
   if (isOutOfContract(emp, date) || date < emp.hireDate) return { kind: 'none' };
-  const absence = absenceOn(idx, emp.id, date);
+  // The employee also sees their own pending requests.
+  const absence = idx.absences.find((a) => a.employeeId === emp.id && a.from <= date && a.to >= date);
   if (absence) return { kind: 'leave', absence };
   const v = publishedValue(idx.entries.get(entryId(emp.id, date)));
   if (v.kind === 'shift') {
@@ -39,3 +41,11 @@ export const myDayLabel = (d: MyDay) =>
       : d.kind === 'holiday' ? 'Férié'
         : d.kind === 'rest' ? 'Repos'
           : 'Aucun horaire publié';
+
+/** "16 → 18 nov. · en attente" */
+export const leaveRange = (a: Absence) => {
+  const from = dayjs(a.from);
+  const to = dayjs(a.to);
+  const range = from.month() === to.month() ? `${from.format('D')} → ${to.format('D MMM')}` : `${from.format('D MMM')} → ${to.format('D MMM')}`;
+  return a.status === 'pending' ? `${range} · en attente` : range;
+};

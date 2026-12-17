@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { ComponentType, ReactNode, SVGProps } from 'react';
 import {
   Box, Button, ButtonBase, Checkbox, Divider, MenuItem, Menu, Popover, Tab, Tabs, TextField, Typography,
@@ -69,6 +70,7 @@ const csvCell = (v: string) => (/[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` 
 
 export default function EmployeesPage() {
   const isMobile = useIsMobile();
+  const navigate = useNavigate();
   const [list, setList] = useState<DirectoryEmployee[]>(seedDirectory);
   const [tab, setTab] = useState<'list' | 'directory' | 'org'>('list');
   const [search, setSearch] = useState('');
@@ -136,7 +138,7 @@ export default function EmployeesPage() {
   const columns = allColumns.filter((c) => !hidden.includes(c.key as OptionalColumn));
 
   const actions = (e: DirectoryEmployee): RowAction<DirectoryEmployee>[] => [
-    { label: 'Voir le profil', icon: UserSquare, onClick: (x) => toast.success(x.name, `${x.role} · ${x.department} · ${x.matricule}`) },
+    { label: 'Voir le profil', icon: UserSquare, onClick: (x) => navigate(`/employes/${x.id}`) },
     { label: 'Inviter', icon: Send01, onClick: (x) => toast.success('Invitation envoyée', `${x.name} va recevoir un e-mail pour activer son compte.`) },
     ...(e.status === 'active' ? [{ label: 'Fin d’embauche', icon: ImageUserX, onClick: (x: DirectoryEmployee) => setConfirm({ kind: 'end', emp: x }) }] : []),
     { label: 'Supprimer', icon: Trash02, onClick: (x) => setConfirm({ kind: 'delete', emp: x }) },
@@ -254,6 +256,7 @@ export default function EmployeesPage() {
             rows={pageRows}
             columns={columns}
             getRowId={(e) => e.id}
+            onRowClick={(e) => navigate(`/employes/${e.id}`)}
             selectable
             selected={selected}
             onSelectedChange={setSelected}

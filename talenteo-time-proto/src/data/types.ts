@@ -63,6 +63,8 @@ export interface ModelAssignment {
   endDate?: string;
   anchor: 'commonDate' | 'hireDate';
   firstCycleDay: number; // 1-based
+  /** Prepared but not published yet ("Brouillon" period on the employee profile). */
+  draft?: boolean;
 }
 
 export type EntryKind = 'shift' | 'rest' | 'unplanned';
@@ -85,6 +87,9 @@ export interface Absence {
   to: string;
   type: string;
   daysCounted: number;
+  /** Pending requests show in "Mon planning" only; the manager planning shows validated leave. */
+  status?: 'validated' | 'pending'; // default: validated
   validatedBy?: string; // "Samir K. (RH)"
   validatedOn?: string; // "YYYY-MM-DD"
+  balanceAfter?: number; // days left once this leave is taken
 }
