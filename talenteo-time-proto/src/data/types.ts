@@ -95,4 +95,7 @@ export interface Absence {
   validatedBy?: string; // "Samir K. (RH)"
   validatedOn?: string; // "YYYY-MM-DD"
   balanceAfter?: number; // days left once this leave is taken
+  replacementId?: string;
+  note?: string;
+  attachment?: string; // file name
 }

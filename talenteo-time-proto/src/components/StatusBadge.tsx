@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { Box } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material';
-import { brand, gray, status } from '../theme';
+import { brand, gray, shiftColors, status } from '../theme';
 
-export type BadgeTone = 'success' | 'gray' | 'blueLight' | 'warning' | 'error' | 'brand';
+export type BadgeTone = 'success' | 'gray' | 'blueLight' | 'warning' | 'error' | 'brand' | 'blue' | 'pink' | 'orange';
 
 const tones: Record<BadgeTone, { bg: string; text: string; border: string }> = {
   success: status.success,
@@ -12,12 +12,15 @@ const tones: Record<BadgeTone, { bg: string; text: string; border: string }> = {
   blueLight: status.blueLight,
   gray: { bg: gray[50], text: gray[700], border: gray[200] },
   brand: { bg: brand.bg, text: brand.text, border: brand.border },
+  blue: shiftColors.blue,
+  pink: shiftColors.pink,
+  orange: shiftColors.orange,
 };
 
-interface Props { tone?: BadgeTone; children: ReactNode; icon?: ReactNode; size?: 'sm' | 'md'; sx?: SxProps<Theme> }
+interface Props { tone?: BadgeTone; children: ReactNode; icon?: ReactNode; size?: 'sm' | 'md'; /** Leading dot ("• Validé"). */ dot?: boolean; sx?: SxProps<Theme> }
 
 /** Pill badge: Actif (success), Inactif / Archivé / Brouillon (gray), Modification (blueLight), alerts (warning). */
-export default function StatusBadge({ tone = 'gray', children, icon, size = 'sm', sx }: Props) {
+export default function StatusBadge({ tone = 'gray', children, icon, size = 'sm', dot, sx }: Props) {
   const t = tones[tone];
   return (
     <Box
@@ -29,6 +32,7 @@ export default function StatusBadge({ tone = 'gray', children, icon, size = 'sm'
         '& svg': { width: 12, height: 12 }, ...sx as object,
       }}
     >
+      {dot && <Box component="span" aria-hidden sx={{ width: 6, height: 6, borderRadius: 999, bgcolor: 'currentColor', opacity: 0.85 }} />}
       {icon}{children}
     </Box>
   );

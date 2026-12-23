@@ -59,6 +59,7 @@ export const DAY_STATUS: Record<PunchStatus, [BadgeTone, string]> = {
   present: ['success', 'À l’heure'],
   late: ['warning', 'Retard'],
   early: ['warning', 'Départ anticipé'],
+  autoOut: ['orange', 'Sortie automatique'],
   missing: ['warning', 'Pointage manquant'],
   none: ['error', 'Absence injustifiée'],
 };

@@ -5,16 +5,24 @@ import { DAY_MIN, TODAY, addDays, diffDays, shiftRanges, toMin, workedMin } from
  * Pointages (clock-ins) of one employee on one planned day.
  * Times are minutes from the day's 00:00; a departure after midnight is > 1440.
  */
-export interface DayPunches { in?: number; out?: number }
+export interface DayPunches {
+  in?: number; out?: number;
+  /** No exit badged: the day was closed automatically at the planned end. */
+  autoOut?: boolean;
+  /** Comments typed by the employee on the terminal / app. */
+  inComment?: string; outComment?: string;
+}
 
 /** A punch entered by hand in the cell panel ("Ajout d'un pointage"). */
 export interface ManualPunch {
   inDate?: string; inTime?: string; // "YYYY-MM-DD" + "HH:mm"
   outDate?: string; outTime?: string;
   comment: string;
+  /** "Supprimer" in the correction form: the day's punches are removed. */
+  cleared?: boolean;
 }
 
-export type PunchStatus = 'upcoming' | 'inProgress' | 'present' | 'late' | 'early' | 'missing' | 'none';
+export type PunchStatus = 'upcoming' | 'inProgress' | 'present' | 'late' | 'early' | 'autoOut' | 'missing' | 'none';
 
 export interface PunchSummary {
   status: PunchStatus;
@@ -24,9 +32,16 @@ export interface PunchSummary {
   in?: number; out?: number;
   inDiff?: number; outDiff?: number; // punch − planned (minutes)
   worked?: number;
+  /** worked − planned (minutes), once both punches exist. */
+  gap?: number;
+  /** Several shifts on the day: first arrival, last departure, unpaid gap between them. */
+  multi: boolean;
+  splitMin: number;
   toleranceIn: number; toleranceOut: number;
   manualIn: boolean; manualOut: boolean;
+  autoOut: boolean;
   comment?: string;
+  inComment?: string; outComment?: string;
 }
 
 // Small deterministic hash so the mock punches stay the same between reloads.
@@ -37,13 +52,17 @@ const hash = (s: string) => {
 };
 const between = (r: number, min: number, max: number) => Math.round(min + r * (max - min));
 
-const DEMO_CASES: Record<string, 'none' | 'missing' | 'early' | 'overtime'> = {
+const DEMO_CASES: Record<string, 'none' | 'missing' | 'early' | 'overtime' | 'late' | 'autoOut'> = {
   'e1_2026-11-11': 'none', // Karim · aucun pointage
   'e2_2026-11-12': 'missing', // Sofiane · sortie non pointée
   'e3_2026-11-10': 'early', // Amina · départ anticipé
   'e7_2026-11-12': 'overtime', // Lyes · départ tardif (+1 h 20)
   'e1_2026-11-03': 'overtime', // Karim · heures sup. (profile, Figma « Heures sup. »)
+  'e2_2026-11-10': 'late', // Sofiane · retard avec commentaire
+  'e2_2026-11-11': 'autoOut', // Sofiane · sortie automatique
 };
+
+const LATE_COMMENTS = ['Trafic très dense ce matin, accident sur la RN5.', 'Rendez-vous médical, prévenu le chef d’équipe.', 'Retard du bus de l’entreprise.'];
 
 const plannedRange =(shifts: Shift[]) => ({
   start: Math.min(...shifts.map((s) => shiftRanges(s)[0][0])),
@@ -68,11 +87,13 @@ export const badgePunches = (emp: Employee, date: string, shifts: Shift[]): DayP
     case 'none': return {};
     case 'missing': return { in: onTimeIn };
     case 'early': return { in: onTimeIn, out: end - 35 };
-    case 'overtime': return { in: onTimeIn, out: end + 80 };
+    case 'overtime': return { in: onTimeIn, out: end + 80, outComment: 'Inventaire de fin de service, départ validé par le chef d’équipe.' };
+    case 'late': return { in: start + 20, out: end + between(r3, 0, 5), inComment: LATE_COMMENTS[0] };
+    case 'autoOut': return { in: onTimeIn, out: end, autoOut: true };
   }
   if (r < 0.06) return {};
   if (r < 0.15) return { in: onTimeIn };
-  if (r < 0.3) return { in: start + between(r2, 8, 25), out };
+  if (r < 0.3) return { in: start + between(r2, 8, 25), out, inComment: r < 0.2 ? LATE_COMMENTS[Math.floor(r3 * LATE_COMMENTS.length)] : undefined };
   if (r < 0.36) return { in: onTimeIn, out: end - between(r3, 15, 45) };
   return { in: onTimeIn, out };
 };
@@ -103,23 +124,33 @@ export const punchSummary = (emp: Employee, date: string, shifts: Shift[], manua
   const breakMin = shifts.reduce((s, x) => s + (x.paidBreak ? 0 : x.breakMin), 0);
   const toleranceIn = Math.max(...shifts.map((s) => s.toleranceInMin));
   const toleranceOut = Math.max(...shifts.map((s) => s.toleranceOutMin));
-  const badge = badgePunches(emp, date, shifts);
+  // Several shifts: the unpaid time between them ("Coupure").
+  const ranges = shifts.flatMap((s) => shiftRanges(s)).sort((a, b) => a[0] - b[0]);
+  const splitMin = ranges.slice(1).reduce((n, r, i) => n + Math.max(0, r[0] - ranges[i][1]), 0);
+  const badge = manual?.cleared ? {} : badgePunches(emp, date, shifts);
   const manualIn = !!(manual?.inDate && manual.inTime);
   const manualOut = !!(manual?.outDate && manual.outTime);
   const pin = manualIn ? punchMinutes(date, manual!.inDate!, manual!.inTime!) : badge.in;
   const pout = manualOut ? punchMinutes(date, manual!.outDate!, manual!.outTime!) : badge.out;
-  const base = { start, end, breakMin, plannedMin, toleranceIn, toleranceOut, manualIn, manualOut, comment: manual?.comment || undefined };
+  const autoOut = !manualOut && !!badge.autoOut;
+  const base = {
+    start, end, breakMin, plannedMin, toleranceIn, toleranceOut, manualIn, manualOut, autoOut, multi: shifts.length > 1, splitMin,
+    comment: manual?.comment || undefined,
+    inComment: manualIn ? undefined : badge.inComment,
+    outComment: manualOut ? undefined : autoOut ? 'Sortie non badgée : clôture automatique à la fin de l’horaire.' : badge.outComment,
+  };
 
   if (date > TODAY) return { ...base, status: 'upcoming' };
   const inDiff = pin === undefined ? undefined : pin - start;
   const outDiff = pout === undefined ? undefined : pout - end;
-  const worked = pin !== undefined && pout !== undefined ? Math.max(0, pout - pin - breakMin) : undefined;
+  const worked = pin !== undefined && pout !== undefined ? Math.max(0, pout - pin - breakMin - splitMin) : undefined;
   const status: PunchStatus =
     pin === undefined && pout === undefined ? (date === TODAY ? 'upcoming' : 'none')
       : pout === undefined ? (date === TODAY ? 'inProgress' : 'missing')
         : pin === undefined ? 'missing'
-          : inDiff! > toleranceIn ? 'late'
-            : outDiff! < -toleranceOut ? 'early'
-              : 'present';
-  return { ...base, status, in: pin, out: pout, inDiff, outDiff, worked };
+          : autoOut ? 'autoOut'
+            : inDiff! > toleranceIn ? 'late'
+              : outDiff! < -toleranceOut ? 'early'
+                : 'present';
+  return { ...base, status, in: pin, out: pout, inDiff, outDiff, worked, gap: worked === undefined ? undefined : worked - plannedMin };
 };

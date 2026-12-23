@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { createSeed } from '../data/seed';
 import type { AppData } from '../data/seed';
-import type { ModelAssignment, PlanningModel, Shift } from '../data/types';
+import type { Absence, ModelAssignment, PlanningModel, Shift } from '../data/types';
 import { CURRENT_USER, creationEntry, diffShift } from '../domain/history';
 import { draftChange, entryId } from '../domain/schedule';
 import type { DayValue } from '../domain/schedule';
@@ -60,6 +60,8 @@ interface AppState extends AppData {
   discardDrafts: () => void;
   /** Employee cancels a pending leave request (Mon planning). */
   cancelAbsence: (employeeId: string, from: string) => void;
+  /** "Déclarer" in the cell panel: a leave or absence entered by the manager (validated at once). */
+  addAbsence: (absence: Absence) => void;
   /** Removes a draft (not yet published) model assignment from an employee profile. */
   removeDraftAssignment: (id: string) => void;
   undo: () => void;
@@ -161,6 +163,7 @@ export const useAppStore = create<AppState>()(
         };
       }); },
       removeDraftAssignment: (id) => set((s) => ({ assignments: s.assignments.filter((a) => !(a.id === id && a.draft)) })),
+      addAbsence: (absence) => set((s) => ({ absences: [...s.absences, absence] })),
       cancelAbsence: (employeeId, from) => set((s) => ({ absences: s.absences.filter((a) => !(a.employeeId === employeeId && a.from === from && a.status === 'pending')) })),
       discardDrafts: () => {
         clearHistory();

@@ -2,7 +2,7 @@ import { punchMinutes, punchParts } from '../../domain/punches';
 import type { ManualPunch, PunchSummary } from '../../domain/punches';
 import type { PunchDraft, PunchErrors } from './PunchSection';
 
-/** "Ajouter un pointage" form, prefilled with the badge punches (or the planned times). */
+/** "Modifier les heures travaillées" form, prefilled with the badge punches (or the planned times). */
 export const startPunchDraft = (date: string, p: PunchSummary): PunchDraft => {
   const a = punchParts(date, p.in ?? p.start);
   const b = punchParts(date, p.out ?? p.end);
@@ -16,6 +16,10 @@ export const startPunchDraft = (date: string, p: PunchSummary): PunchDraft => {
 export const checkPunchDraft = (date: string, d: PunchDraft, p: PunchSummary):
   { errors: PunchErrors } | { punch: ManualPunch; what: string } => {
   const errors: PunchErrors = {};
+  if (d.cleared) {
+    if (!d.comment.trim()) return { errors: { comment: 'Indiquez la raison de la suppression (elle est tracée).' } };
+    return { punch: { cleared: true, comment: d.comment.trim() }, what: 'pointages supprimés' };
+  }
   if (!d.inDate) errors.inDate = 'Date requise';
   if (!d.inTime) errors.inTime = 'Heure requise';
   if (!d.outDate) errors.outDate = 'Date requise';

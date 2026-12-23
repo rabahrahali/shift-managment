@@ -15,7 +15,8 @@ export const usePunchStore = create<PunchState>()(
       manual: {},
       savePunch: (employeeId, date, punch) => set((s) => {
         const key = `${employeeId}_${date}`;
-        const prev = s.manual[key];
+        if (punch.cleared) return { manual: { ...s.manual, [key]: { cleared: true, comment: punch.comment } } };
+        const prev = s.manual[key]?.cleared ? undefined : s.manual[key];
         // A second entry completes the first one (e.g. the exit after the arrival).
         const merged: ManualPunch = {
           inDate: punch.inDate ?? prev?.inDate, inTime: punch.inTime ?? prev?.inTime,

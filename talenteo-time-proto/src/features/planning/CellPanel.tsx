@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Box, Button, Link, Typography } from '@mui/material';
-import { Briefcase01, CalendarPlus01, Edit05, MarkerPin04, Passcode, Trash01, Users01 } from '@untitled-ui/icons-react';
+import {
+  Briefcase01, CalendarDate, ChevronRight, Clock, CoinsStacked01, Edit05, File06, Flag05, Loading01, LogOut01, MarkerPin04, Passcode, Plus, Trash01, UserCheck01, Users01,
+} from '@untitled-ui/icons-react';
 import SidePanel from '../../components/SidePanel';
 import ShiftChip from '../../components/ShiftChip';
 import StatusBadge from '../../components/StatusBadge';
@@ -12,7 +13,7 @@ import { toast } from '../../components/toast';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useAppStore } from '../../store/useAppStore';
 import { usePunchStore } from '../../store/usePunchStore';
-import { fmtDate, fmtLongDate, fmtRange, isOvernight } from '../../domain/time';
+import { HOLIDAYS, addDays, fmtDate, fmtLongDate, fmtRange, isOvernight, isWeekend } from '../../domain/time';
 import { cellView } from '../../domain/planning';
 import type { PlanningIndex } from '../../domain/planning';
 import { entryId } from '../../domain/schedule';
@@ -21,7 +22,9 @@ import type { Employee, Shift } from '../../data/types';
 import type { DayValue } from '../../domain/schedule';
 import ModelPicker from './ModelPicker';
 import ShiftOptions, { PanelCard, PanelIconButton } from './ShiftOptions';
-import PunchSection, { PanelNote, PunchForm } from './PunchSection';
+import PunchSection, { PunchForm, StatusRow } from './PunchSection';
+import { InfoComment, InfoList, InfoRow, PanelAction, PanelNote, PanelSection } from './panelParts';
+import LeaveRequestDialog from './LeaveRequestDialog';
 import type { PunchDraft, PunchErrors } from './PunchSection';
 import { checkPunchDraft, startPunchDraft } from './punchDraft';
 
@@ -36,24 +39,15 @@ interface Props {
 /** detail = consultation (default) · edit = change the day's shifts (drafts) · punch = add a punch by hand */
 type Mode = 'detail' | 'edit' | 'punch';
 
-const Section = ({ title, hint, badge, children }: { title: string; hint?: string; badge?: ReactNode; children: ReactNode }) => (
-  <Box sx={{ mt: 5 }}>
-    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
-      <Typography variant="subtitle2" sx={{ color: 'grey.900' }}>{title}</Typography>
-      {badge}
-    </Box>
-    {hint && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>{hint}</Typography>}
-    <Box sx={{ mt: 2 }}>{children}</Box>
+const cap = (str: string) => str.charAt(0).toUpperCase() + str.slice(1);
+/** Flag tile for public holidays, like the Repos icon. */
+const HolidayIcon = () => (
+  <Box aria-hidden sx={{ width: 36, height: 24, borderRadius: '6px', border: 1, borderColor: 'grey.200', bgcolor: 'grey.50', color: 'grey.600', display: 'grid', placeItems: 'center', '& svg': { width: 14, height: 14 } }}>
+    <Flag05 />
   </Box>
 );
 
-const SUBTITLE: Record<Mode, string> = {
-  detail: 'Détail de la journée',
-  edit: 'Modification · les changements sont enregistrés en brouillon',
-  punch: 'Ajout d’un pointage',
-};
-
-const shiftSub = (s: Shift) => `${fmtRange(s)}${isOvernight(s) ? ' (+1)' : ''}${s.breakMin ? ` · pause ${s.breakMin} min` : ''}`;
+const shiftSub = (s: Shift) => `${fmtRange(s).replace('–', ' – ')}${isOvernight(s) ? ' (+1)' : ''}${s.breakMin ? ` · pause ${s.breakMin} min` : ''}`;
 const chip = (s: Shift) => <ShiftChip size="compact" code={s.code} color={s.color} sx={{ minWidth: 36, height: 24 }} />;
 
 /** Cell side panel: day detail with punches (default), shift editing, manual punch entry. */
@@ -66,6 +60,7 @@ export default function CellPanel({ employee, date, idx, until, onClose }: Props
   // Another cell was opened: back to the detail.
   if (state.key !== cellKey) setState({ key: cellKey, mode: 'detail', errors: {} });
   const mode = state.key === cellKey ? state.mode : 'detail';
+  const [declaring, setDeclaring] = useState(false);
   const setMode = (m: Mode) => setState((s) => ({ ...s, mode: m, errors: {} }));
 
   if (!employee) return <SidePanel open={false} onClose={onClose}>{null}</SidePanel>;
@@ -103,54 +98,79 @@ export default function CellPanel({ employee, date, idx, until, onClose }: Props
   };
 
   // ---- Sections ----
+  const holiday = HOLIDAYS[date];
+  const published = <StatusBadge tone="gray" sx={{ borderRadius: '6px' }}>{draft ? 'Brouillon' : 'Publié'}</StatusBadge>;
   const planned = (() => {
     if (view.kind === 'outOfContract') return <PanelNote>Hors contrat : le contrat s’est terminé le {fmtDate(employee.contractEnd!, 'D MMM YYYY')}.</PanelNote>;
     if (view.kind === 'leave') {
       const under = idx.entries.get(entryId(employee.id, date));
       const replaced = under?.kind === 'shift' ? under.shiftIds.map((id) => idx.shifts.get(id)).filter((s): s is Shift => !!s) : [];
       return replaced.length
-        ? replaced.map((s) => <PanelCard key={s.id} lead={chip(s)} title={s.name} sub={shiftSub(s)} badge={<StatusBadge tone="gray">Remplacé</StatusBadge>} />)
+        ? replaced.map((s) => <PanelCard key={s.id} lead={chip(s)} title={s.name} sub={`${fmtRange(s).replace('–', ' – ')} · remplacé par le congé`} badge={<StatusBadge tone="gray" sx={{ borderRadius: '6px' }}>Publié</StatusBadge>} />)
         : <PanelNote>Aucun horaire : remplacé par le congé.</PanelNote>;
     }
-    if (view.kind === 'unplanned') return <PanelNote>Aucun horaire sur cette journée.</PanelNote>;
-    const badge = <StatusBadge tone="gray">{draft ? 'Brouillon' : 'Publié'}</StatusBadge>;
-    if (view.kind === 'rest') return <PanelCard lead={<RestIcon />} title="Repos" sub="Horaire système" badge={badge} />;
-    return current.map((s) => <PanelCard key={s.id} lead={chip(s)} title={s.name} sub={shiftSub(s)} badge={badge} />);
+    if (view.kind === 'unplanned') {
+      return holiday
+        ? <PanelCard lead={<HolidayIcon />} title="Jour férié" sub={`${holiday} · jour chômé et payé`} />
+        : <PanelNote>Aucun horaire planifié pour ce jour.</PanelNote>;
+    }
+    if (view.kind === 'rest') {
+      return holiday
+        ? <PanelCard lead={<HolidayIcon />} title="Jour férié" sub={`${holiday} · jour chômé et payé`} badge={published} />
+        : <PanelCard lead={<RestIcon />} title="Jour de repos" sub={isWeekend(date) ? 'Repos hebdomadaire' : 'Horaire système'} badge={published} />;
+    }
+    return current.map((s) => <PanelCard key={s.id} lead={chip(s)} title={s.name} sub={shiftSub(s)} badge={published} />);
   })();
 
-  const noPunch = (tone: BadgeTone, label: string, text: string) => (
-    <Section title="Pointages" badge={<StatusBadge tone={tone}>{label}</StatusBadge>}><PanelNote>{text}</PanelNote></Section>
-  );
+  // Days without a shift: a status row and a note, no punch expected.
+  const quietDay: [BadgeTone, string, string] | null =
+    view.kind === 'leave' ? ['blue', 'En congé', 'Aucun pointage attendu pendant le congé.']
+      : view.kind === 'rest' || (view.kind === 'unplanned' && holiday)
+        ? holiday ? ['pink', 'Jour férié', 'Aucun pointage attendu.'] : isWeekend(date) ? ['blue', 'Weekend', 'Aucun pointage attendu.'] : ['brand', 'Jour de repos', 'Aucun pointage attendu.']
+        : null;
   const pointages = punches
-    ? <PunchSection punches={punches} site={employee.site} firstName={firstName} onAdd={mode === 'detail' && view.kind !== 'outOfContract' ? startPunch : undefined} />
-    : view.kind === 'leave' ? noPunch('success', 'Congé', `${firstName} est en congé : aucun pointage attendu.`)
-      : view.kind === 'rest' ? noPunch('gray', 'Repos', 'Jour de repos : aucun pointage attendu.')
-        : view.kind === 'unplanned' ? noPunch('gray', 'Non planifié', 'Aucun horaire planifié : aucun pointage attendu.')
-          : null;
+    ? <PunchSection punches={punches} site={employee.site} firstName={firstName} onAdd={mode === 'detail' ? startPunch : undefined} />
+    : quietDay ? (
+      <PanelSection title="Pointages">
+        <InfoList><StatusRow tone={quietDay[0]} label={quietDay[1]} /></InfoList>
+        <Box sx={{ mt: 4 }}><PanelNote>{quietDay[2]}</PanelNote></Box>
+      </PanelSection>
+    ) : view.kind === 'unplanned'
+      ? <PanelSection title="Pointages"><PanelNote>Aucun pointage attendu sans horaire planifié.</PanelNote></PanelSection>
+      : null;
 
-  const leaveBox = view.kind === 'outOfContract' ? null : view.kind === 'leave' ? (
-    <PanelNote action={<Button variant="outlined" color="inherit" onClick={() => toast.success('Demande de congé', 'Elle s’ouvre dans le module Congés et absences (hors prototype).')}>Voir la demande</Button>}>
-      <Typography variant="body2" sx={{ fontWeight: 500, color: 'grey.900' }}>
-        {view.absence.type} · du {fmtDate(view.absence.from, 'D')} au {fmtDate(view.absence.to, 'D MMM YYYY')} · {view.absence.daysCounted} j décomptés
-      </Typography>
-      {view.absence.validatedBy
-        ? `Validé par ${view.absence.validatedBy}${view.absence.validatedOn ? ` le ${fmtDate(view.absence.validatedOn, 'DD/MM/YYYY')}` : ''}.`
-        : 'Validé. Il ne se modifie pas depuis le planning.'}
-    </PanelNote>
-  ) : (
-    <PanelNote action={(
-      <Button variant="outlined" color="inherit" startIcon={<CalendarPlus01 />}
-        onClick={() => toast.success('Déclarer un congé ou une absence', 'Le formulaire s’ouvre dans le module Congés et absences (hors prototype).')}>
-        Déclarer un congé ou une absence
-      </Button>
-    )}>
-      Aucun congé ni absence déclaré pour ce jour.
-    </PanelNote>
+  const openRequest = () => toast.success('Demande de congé', 'Elle s’ouvre dans le module Congés et absences (hors prototype).');
+  const leaveSection = view.kind === 'outOfContract' ? null : view.kind === 'leave' ? (() => {
+    const a = view.absence;
+    const back = (() => { let d = addDays(a.to, 1); while (isWeekend(d) || HOLIDAYS[d]) d = addDays(d, 1); return d; })();
+    const period = a.from === a.to ? `Le ${fmtDate(a.from, 'D MMM YYYY')}` : `Du ${fmtDate(a.from, a.from.slice(0, 7) === a.to.slice(0, 7) ? 'D' : 'D MMM')} au ${fmtDate(a.to, 'D MMM YYYY')}`;
+    const pending = a.status === 'pending';
+    return (
+      <PanelSection title="Congés et absences" action={<PanelAction icon={<Edit05 />} onClick={openRequest}>Modifier</PanelAction>}>
+        <InfoList>
+          <InfoRow icon={<LogOut01 />} label="Type" value={<StatusBadge tone="blue">{a.type}</StatusBadge>} />
+          <InfoRow icon={<Loading01 />} label="Statut" value={<StatusBadge tone={pending ? 'warning' : 'success'} dot>{pending ? 'En attente' : 'Validé'}</StatusBadge>} />
+          <InfoRow icon={<CalendarDate />} label="Période" value={period} />
+          <InfoRow icon={<CalendarDate />} label="Date de retour" value={cap(fmtDate(back, 'ddd D MMM YYYY'))} />
+          <InfoRow icon={<Clock />} label="Durée" value={`${a.daysCounted} jour${a.daysCounted > 1 ? 's' : ''} décompté${a.daysCounted > 1 ? 's' : ''}`} />
+          {a.balanceAfter !== undefined && <InfoRow icon={<CoinsStacked01 />} label="Solde restant" value={`${a.balanceAfter} jours`} />}
+          {a.validatedBy && <InfoRow icon={<UserCheck01 />} label="Validé par" value={`${a.validatedBy}${a.validatedOn ? ` · ${fmtDate(a.validatedOn, 'DD/MM/YYYY')}` : ''}`} />}
+          {a.note && <InfoRow icon={<File06 />} label="Description"><InfoComment>{a.note}</InfoComment></InfoRow>}
+          <Box sx={{ px: 4, py: 3, display: 'flex', justifyContent: 'flex-end' }}>
+            <PanelAction onClick={openRequest}>Voir la demande<ChevronRight /></PanelAction>
+          </Box>
+        </InfoList>
+      </PanelSection>
+    );
+  })() : (
+    <PanelSection title="Congés et absences" action={<PanelAction icon={<Plus />} onClick={() => setDeclaring(true)}>Déclarer</PanelAction>}>
+      <PanelNote>Aucun congé ni absence déclaré pour ce jour.</PanelNote>
+    </PanelSection>
   );
 
   const editContent = (
     <>
-      <Section title="Horaire du jour">
+      <PanelSection title="Horaire du jour">
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {view.kind === 'unplanned' && <PanelNote>Aucun horaire sur cette journée.</PanelNote>}
           {(view.kind === 'rest' ? [null] : current).map((s) => (
@@ -175,13 +195,15 @@ export default function CellPanel({ employee, date, idx, until, onClose }: Props
             <Link component="button" type="button" underline="hover" onClick={() => apply(prev as DayValue)} sx={{ fontSize: 12, fontWeight: 600, color: 'brand.text' }}>Rétablir</Link>
           </Box>
         )}
-      </Section>
-      <Section title="Horaires disponibles" hint="Ajoutez un 2e shift s’il n’y a pas de conflit d’horaires, ou remplacez le shift du jour.">
+      </PanelSection>
+      <PanelSection title="Horaires disponibles">
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: -2, mb: 3 }}>Ajoutez un 2e shift s’il n’y a pas de conflit d’horaires, ou remplacez le shift du jour.</Typography>
         <ShiftOptions options={options} current={current} isRest={view.kind === 'rest'} onApply={apply} />
-      </Section>
-      <Section title="Modèles de planning" hint="Appliquez un modèle à cet employé à partir de ce jour, en brouillon.">
+      </PanelSection>
+      <PanelSection title="Modèles de planning">
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: -2, mb: 3 }}>Appliquez un modèle à cet employé à partir de ce jour, en brouillon.</Typography>
         <ModelPicker models={models.filter((m) => m.status === 'active')} shifts={shifts} onPick={(m) => applyModel(m.id, m.name)} />
-      </Section>
+      </PanelSection>
     </>
   );
 
@@ -191,25 +213,17 @@ export default function CellPanel({ employee, date, idx, until, onClose }: Props
       ? (
         <>
           <Button variant="outlined" onClick={() => setMode('detail')}>Annuler</Button>
-          <Button variant="contained" onClick={savePunch}>Enregistrer</Button>
+          <Button variant="contained" onClick={savePunch}>Sauvegarder</Button>
         </>
       )
-      : (
-        <>
-          <Button variant="outlined" onClick={onClose}>Fermer</Button>
-          {editable && <Button variant="contained" startIcon={<Edit05 />} onClick={() => setMode('edit')}>Modifier</Button>}
-        </>
-      );
+      : <Button variant="outlined" onClick={onClose}>Fermer</Button>;
 
   return (
     <SidePanel
       open
       onClose={onClose}
       header={(
-        <>
-          <Typography variant="h2" sx={{ fontSize: 20, lineHeight: '30px', '&::first-letter': { textTransform: 'uppercase' } }}>{fmtLongDate(date)}</Typography>
-          <Typography variant="body2" color="text.secondary">{SUBTITLE[mode]}</Typography>
-        </>
+        <Typography variant="h2" sx={{ fontSize: 20, lineHeight: '30px', '&::first-letter': { textTransform: 'uppercase' } }}>{fmtLongDate(date)}</Typography>
       )}
       footer={footer}
     >
@@ -235,16 +249,25 @@ export default function CellPanel({ employee, date, idx, until, onClose }: Props
 
       {mode === 'edit' ? editContent : (
         <>
-          <Section title="Horaire prévu">
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>{planned}</Box>
-          </Section>
-          {pointages}
-          {mode === 'punch' && state.draft && (
+          {mode === 'punch' && state.draft ? (
             <PunchForm value={state.draft} errors={state.errors}
               onChange={(patch) => setState((s) => ({ ...s, draft: { ...s.draft!, ...patch }, errors: {} }))} />
+          ) : (
+            <>
+              <PanelSection title="Horaire prévu"
+                action={editable && <PanelAction icon={<Edit05 />} onClick={() => setMode('edit')}>{view.kind === 'unplanned' ? 'Affecter' : 'Modifier'}</PanelAction>}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>{planned}</Box>
+              </PanelSection>
+              {pointages}
+              {leaveSection}
+            </>
           )}
-          {mode === 'detail' && leaveBox && <Section title="Congés et absences">{leaveBox}</Section>}
         </>
+      )}
+      {declaring && (
+        <LeaveRequestDialog open employee={employee} date={date} onClose={() => setDeclaring(false)}
+          defaultType={punches?.status === 'none' ? 'Absence injustifiée' : 'Congé annuel'}
+          defaultNote={punches?.status === 'none' ? `Aucun pointage ni justificatif reçu pour la journée du ${fmtDate(date, 'DD/MM')}.` : ''} />
       )}
     </SidePanel>
   );
