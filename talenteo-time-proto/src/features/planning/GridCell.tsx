@@ -5,16 +5,18 @@ import DayStatusChip from '../../components/DayStatusChip';
 import { brand, status } from '../../theme';
 import { fmtDate, fmtRange, isOvernight } from '../../domain/time';
 import type { CellView } from '../../domain/planning';
+import type { PunchMark } from '../../domain/punches';
 
 interface Props {
   view: CellView;
   selected: boolean;
   conflict: boolean;
   span?: number; // leave spanning several days
+  punch?: PunchMark;
 }
 
 /** Content of one planning cell. */
-export default function GridCell({ view, selected, conflict, span = 1 }: Props) {
+export default function GridCell({ view, selected, conflict, span = 1, punch }: Props) {
   if (view.kind === 'outOfContract') return <DayStatusChip status="outOfContract" selected={selected} sx={{ minHeight: 46 }} />;
 
   if (view.kind === 'leave') {
@@ -55,6 +57,7 @@ export default function GridCell({ view, selected, conflict, span = 1 }: Props) 
           draft={draft}
           selected={selected}
           conflict={conflict && i === 0}
+          punch={i === 0 ? punch : undefined}
           sx={view.shifts.length > 1 ? { py: 0.5 } : undefined}
         />
       ))}

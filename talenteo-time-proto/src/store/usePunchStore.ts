@@ -22,6 +22,7 @@ export const usePunchStore = create<PunchState>()(
           inDate: punch.inDate ?? prev?.inDate, inTime: punch.inTime ?? prev?.inTime,
           outDate: punch.outDate ?? prev?.outDate, outTime: punch.outTime ?? prev?.outTime,
           comment: punch.comment || prev?.comment || '',
+          inComment: punch.inComment ?? prev?.inComment, outComment: punch.outComment ?? prev?.outComment,
         };
         return { manual: { ...s.manual, [key]: merged } };
       }),

@@ -205,6 +205,8 @@ export const theme = createTheme({
           '&.Mui-error .MuiOutlinedInput-notchedOutline': { borderColor: status.error.text },
         },
         input: { padding: '10px 14px' },
+        // The textarea carries the padding: no second one on the root (text sat 16px too low).
+        multiline: { padding: 0 },
         inputSizeSmall: { padding: '8px 12px', fontSize: 14 },
       },
     },

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Box } from '@mui/material';
-import { AlertTriangle, ClockRefresh } from '@untitled-ui/icons-react';
+import { AlertTriangle, CheckCircle, Clock, ClockRefresh, SlashCircle01 } from '@untitled-ui/icons-react';
 import { gray, hatch, status } from '../../theme';
 
 const swatch = (sx: object) => <Box sx={{ width: 14, height: 14, borderRadius: '4px', ...sx }} />;
@@ -13,6 +13,9 @@ const items: [ReactNode, string][] = [
   [swatch({ border: `1px dashed ${gray[300]}` }), 'Non planifié'],
   [<Box key="r" component={ClockRefresh} sx={{ width: 14, height: 14, color: status.warning.solid }} />, 'À vérifier'],
   [<Box key="c" component={AlertTriangle} sx={{ width: 14, height: 14, color: status.error.text }} />, 'Conflit'],
+  [<Box key="n" component={SlashCircle01} sx={{ width: 14, height: 14, color: status.error.text }} />, 'Aucun pointage'],
+  [<Box key="m" component={Clock} sx={{ width: 14, height: 14, color: status.warning.text }} />, 'Pointage manquant'],
+  [<Box key="o" component={CheckCircle} sx={{ width: 14, height: 14, color: status.success.text }} />, 'En poste'],
 ];
 
 export default function Legend() {

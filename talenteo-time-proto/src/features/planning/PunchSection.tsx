@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Box, Button, Divider, TextField, Typography } from '@mui/material';
+import { Box, Button, Divider, IconButton, TextField, Typography } from '@mui/material';
 import {
   AlertCircle, ArrowCircleBrokenLeft, ArrowCircleBrokenRight, CalendarCheck01, Clock, ClockCheck, Edit05, Fingerprint04,
-  FlipBackward, Loading01, MarkerPin02, PauseCircle, Plus, RefreshCcw01, Trash01,
+  FlipBackward, Loading01, MarkerPin02, MessagePlusSquare, PauseCircle, Plus, RefreshCcw01, Trash01,
 } from '@untitled-ui/icons-react';
 import StatusBadge from '../../components/StatusBadge';
 import type { BadgeTone } from '../../components/StatusBadge';
@@ -74,8 +75,9 @@ export default function PunchSection({ punches: p, site, firstName, onAdd, badge
   }
 
   const done = p.in !== undefined && p.out !== undefined;
-  const inComment = p.manualIn ? p.comment : p.inComment;
-  const outComment = p.manualOut && !p.manualIn ? p.comment : p.outComment;
+  // A note on the punch first, else the reason of the manual entry.
+  const inComment = p.inComment ?? (p.manualIn ? p.comment : undefined);
+  const outComment = p.outComment ?? (p.manualOut && !p.manualIn ? p.comment : undefined);
   return (
     <PanelSection title="Pointages" action={action}>
       <InfoList>
@@ -104,21 +106,40 @@ export default function PunchSection({ punches: p, site, firstName, onAdd, badge
 
 // ---- "Modifier les heures travaillées" form ----
 
-export interface PunchDraft { inDate: string; inTime: string; outDate: string; outTime: string; comment: string; cleared?: boolean }
+export interface PunchDraft {
+  inDate: string; inTime: string; outDate: string; outTime: string; comment: string;
+  /** Note on one punch (comment button next to the time). */
+  inNote?: string; outNote?: string;
+  cleared?: boolean;
+}
 export type PunchErrors = Partial<Record<keyof PunchDraft, string>>;
 
-const PunchFields = ({ label, date, time, onDate, onTime, errorDate, errorTime }: {
-  label: string; date: string; time: string; onDate: (v: string) => void; onTime: (v: string) => void; errorDate?: string; errorTime?: string;
-}) => (
-  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-    <Typography variant="body2" sx={{ fontWeight: 500, color: 'grey.700' }}>{label}</Typography>
-    {/* Native pickers: the browser adds its own calendar / clock icon. */}
-    <TextField type="date" value={date} onChange={(e) => onDate(e.target.value)} error={!!errorDate} helperText={errorDate}
-      inputProps={{ 'aria-label': `${label} · date` }} fullWidth />
-    <TextField type="time" value={time} onChange={(e) => onTime(e.target.value)} error={!!errorTime} helperText={errorTime}
-      inputProps={{ 'aria-label': `${label} · heure` }} sx={{ width: '50%', minWidth: 140 }} />
-  </Box>
-);
+function PunchFields({ label, date, time, note, onDate, onTime, onNote, errorDate, errorTime }: {
+  label: string; date: string; time: string; note: string; onDate: (v: string) => void; onTime: (v: string) => void; onNote: (v: string) => void;
+  errorDate?: string; errorTime?: string;
+}) {
+  const [noteOpen, setNoteOpen] = useState(!!note);
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <Typography variant="body2" sx={{ fontWeight: 500, color: 'grey.700' }}>{label}</Typography>
+      {/* Native pickers: the browser adds its own calendar / clock icon. */}
+      <TextField type="date" value={date} onChange={(e) => onDate(e.target.value)} error={!!errorDate} helperText={errorDate}
+        inputProps={{ 'aria-label': `${label} · date` }} fullWidth />
+      <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
+        <TextField type="time" value={time} onChange={(e) => onTime(e.target.value)} error={!!errorTime} helperText={errorTime}
+          inputProps={{ 'aria-label': `${label} · heure` }} sx={{ width: '50%', minWidth: 140 }} />
+        <IconButton aria-label={`Commentaire sur ${label.toLowerCase()}`} aria-pressed={noteOpen} onClick={() => setNoteOpen((o) => !o)}
+          sx={{ width: 40, height: 40, border: 1, borderColor: noteOpen ? 'brand.focus' : 'grey.300', borderRadius: '8px', color: noteOpen ? 'brand.text' : 'grey.600', '& svg': { width: 20, height: 20 } }}>
+          <MessagePlusSquare />
+        </IconButton>
+      </Box>
+      {noteOpen && (
+        <TextField value={note} onChange={(e) => onNote(e.target.value)} placeholder={`Note sur ${label.toLowerCase()} (visible dans le détail)`}
+          inputProps={{ 'aria-label': `Commentaire sur ${label.toLowerCase()}` }} autoFocus={!note} fullWidth />
+      )}
+    </Box>
+  );
+}
 
 /** Correction of the day's punches: Arrivée / Départ (date + heure), mandatory comment, Supprimer. */
 export function PunchForm({ value, errors, onChange }: { value: PunchDraft; errors: PunchErrors; onChange: (patch: Partial<PunchDraft>) => void }) {
@@ -137,10 +158,12 @@ export function PunchForm({ value, errors, onChange }: { value: PunchDraft; erro
           </PanelNote>
         ) : (
           <>
-            <PunchFields label="Arrivée" date={value.inDate} time={value.inTime} onDate={(inDate) => onChange({ inDate })} onTime={(inTime) => onChange({ inTime })}
+            <PunchFields label="Arrivée" date={value.inDate} time={value.inTime} note={value.inNote ?? ''} onNote={(inNote) => onChange({ inNote })}
+              onDate={(inDate) => onChange({ inDate })} onTime={(inTime) => onChange({ inTime })}
               errorDate={errors.inDate} errorTime={errors.inTime} />
             <Divider />
-            <PunchFields label="Départ" date={value.outDate} time={value.outTime} onDate={(outDate) => onChange({ outDate })} onTime={(outTime) => onChange({ outTime })}
+            <PunchFields label="Départ" date={value.outDate} time={value.outTime} note={value.outNote ?? ''} onNote={(outNote) => onChange({ outNote })}
+              onDate={(outDate) => onChange({ outDate })} onTime={(outTime) => onChange({ outTime })}
               errorDate={errors.outDate} errorTime={errors.outTime} />
           </>
         )}

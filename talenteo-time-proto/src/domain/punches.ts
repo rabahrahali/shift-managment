@@ -18,6 +18,8 @@ export interface ManualPunch {
   inDate?: string; inTime?: string; // "YYYY-MM-DD" + "HH:mm"
   outDate?: string; outTime?: string;
   comment: string;
+  /** Note attached to one punch (comment button next to the time). */
+  inComment?: string; outComment?: string;
   /** "Supprimer" in the correction form: the day's punches are removed. */
   cleared?: boolean;
 }
@@ -136,8 +138,8 @@ export const punchSummary = (emp: Employee, date: string, shifts: Shift[], manua
   const base = {
     start, end, breakMin, plannedMin, toleranceIn, toleranceOut, manualIn, manualOut, autoOut, multi: shifts.length > 1, splitMin,
     comment: manual?.comment || undefined,
-    inComment: manualIn ? undefined : badge.inComment,
-    outComment: manualOut ? undefined : autoOut ? 'Sortie non badgée : clôture automatique à la fin de l’horaire.' : badge.outComment,
+    inComment: manual?.inComment ?? (manualIn ? undefined : badge.inComment),
+    outComment: manual?.outComment ?? (manualOut ? undefined : autoOut ? 'Sortie non badgée : clôture automatique à la fin de l’horaire.' : badge.outComment),
   };
 
   if (date > TODAY) return { ...base, status: 'upcoming' };
@@ -153,4 +155,16 @@ export const punchSummary = (emp: Employee, date: string, shifts: Shift[], manua
               : outDiff! < -toleranceOut ? 'early'
                 : 'present';
   return { ...base, status, in: pin, out: pout, inDiff, outDiff, worked, gap: worked === undefined ? undefined : worked - plannedMin };
+};
+
+/** Punch icon of a planning chip (legend: Aucun pointage · Pointage manquant · En poste). */
+export type PunchMark = 'none' | 'missing' | 'onSite';
+export const punchMark = (emp: Employee, date: string, shifts: Shift[], manual?: ManualPunch): PunchMark | undefined => {
+  if (!shifts.length || date > TODAY) return undefined;
+  switch (punchSummary(emp, date, shifts, manual).status) {
+    case 'none': return 'none';
+    case 'missing': case 'autoOut': return 'missing';
+    case 'inProgress': return 'onSite';
+    default: return undefined;
+  }
 };

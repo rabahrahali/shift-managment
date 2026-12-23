@@ -6,7 +6,7 @@ import type { PunchDraft, PunchErrors } from './PunchSection';
 export const startPunchDraft = (date: string, p: PunchSummary): PunchDraft => {
   const a = punchParts(date, p.in ?? p.start);
   const b = punchParts(date, p.out ?? p.end);
-  return { inDate: a.date, inTime: a.time, outDate: b.date, outTime: b.time, comment: '' };
+  return { inDate: a.date, inTime: a.time, outDate: b.date, outTime: b.time, comment: '', inNote: p.inComment ?? '', outNote: p.outComment ?? '' };
 };
 
 /**
@@ -34,6 +34,9 @@ export const checkPunchDraft = (date: string, d: PunchDraft, p: PunchSummary):
   const changedOut = outMin !== p.out;
   if (changedIn) { punch.inDate = d.inDate; punch.inTime = d.inTime; }
   if (changedOut) { punch.outDate = d.outDate; punch.outTime = d.outTime; }
+  // Notes on one punch are kept even when its time did not change.
+  if ((d.inNote ?? '').trim() !== (p.inComment ?? '')) punch.inComment = d.inNote?.trim() ?? '';
+  if ((d.outNote ?? '').trim() !== (p.outComment ?? '')) punch.outComment = d.outNote?.trim() ?? '';
   const what = changedIn && changedOut ? 'arrivée et départ saisis' : changedIn ? 'arrivée saisie' : changedOut ? 'départ saisi' : 'commentaire ajouté';
   return { punch, what };
 };

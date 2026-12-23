@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { Box, Button, ButtonBase, Dialog, IconButton, MenuItem, TextField, Typography } from '@mui/material';
-import { CalendarPlus02, File06, UploadCloud02, XClose } from '@untitled-ui/icons-react';
+import { CalendarPlus02, Coins01, File06, UploadCloud02, XClose } from '@untitled-ui/icons-react';
 import { toast } from '../../components/toast';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useAppStore } from '../../store/useAppStore';
@@ -76,13 +76,13 @@ export default function LeaveRequestDialog({ open, employee, date, defaultType, 
       PaperProps={{
         sx: isMobile
           ? { width: 'calc(100vw - 32px)', maxWidth: 'none', m: '16px auto', borderRadius: '16px', verticalAlign: 'top' }
-          : { width: 480, maxWidth: 'calc(100vw - 64px)', maxHeight: 'calc(100dvh - 64px)', m: 0, borderRadius: '16px', display: 'flex', flexDirection: 'column' },
+          : { width: 534, maxWidth: 'calc(100vw - 64px)', maxHeight: 'calc(100dvh - 64px)', m: 0, borderRadius: '16px', display: 'flex', flexDirection: 'column' },
       }}>
-      <Box sx={{ px: pad, pt: pad, flexShrink: 0, position: 'relative' }}>
-        <Box aria-hidden sx={{ width: 48, height: 48, borderRadius: '10px', bgcolor: brandTint, color: brand.focus, display: 'grid', placeItems: 'center', '& svg': { width: 24, height: 24 } }}>
+      <Box sx={{ px: pad, pt: pad, flexShrink: 0, position: 'relative', display: 'flex', flexDirection: isMobile ? 'column' : 'row', alignItems: isMobile ? 'flex-start' : 'center', gap: 4 }}>
+        <Box aria-hidden sx={{ width: 48, height: 48, flexShrink: 0, borderRadius: '10px', bgcolor: brandTint, color: brand.focus, display: 'grid', placeItems: 'center', '& svg': { width: 24, height: 24 } }}>
           <CalendarPlus02 />
         </Box>
-        <Typography variant="h2" id={titleId} sx={{ mt: 4, fontSize: 18, lineHeight: '28px' }}>Ajouter une demande</Typography>
+        <Typography variant="h2" id={titleId} sx={{ fontSize: 18, lineHeight: '28px', pr: 8 }}>Ajouter une demande</Typography>
         <IconButton onClick={onClose} aria-label="Fermer" sx={{ position: 'absolute', top: isMobile ? 8 : 16, right: isMobile ? 8 : 16, color: 'grey.400' }}><XClose /></IconButton>
       </Box>
 
@@ -97,10 +97,13 @@ export default function LeaveRequestDialog({ open, employee, date, defaultType, 
           <MenuItem value=""><em>Aucun</em></MenuItem>
           {employees.filter((e) => e.id !== employee.id && e.team === employee.team).map((e) => <MenuItem key={e.id} value={e.id}>{e.name}</MenuItem>)}
         </TextField>
-        <TextField type="date" label="Date de début *" value={f.from} onChange={(e) => set({ from: e.target.value })} error={!!errors.from} helperText={errors.from} InputLabelProps={{ shrink: true }} fullWidth />
-        <TextField type="date" label="Date de fin *" value={f.to} onChange={(e) => set({ to: e.target.value })} error={!!errors.to} helperText={errors.to} InputLabelProps={{ shrink: true }} fullWidth />
+        <Box sx={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? 4 : 3 }}>
+          <TextField type="date" label="Date de début *" value={f.from} onChange={(e) => set({ from: e.target.value })} error={!!errors.from} helperText={errors.from} InputLabelProps={{ shrink: true }} fullWidth />
+          <TextField type="date" label="Date de fin *" value={f.to} onChange={(e) => set({ to: e.target.value })} error={!!errors.to} helperText={errors.to} InputLabelProps={{ shrink: true }} fullWidth />
+        </Box>
         <TextField type="date" label="Date de retour" value={f.back} onChange={(e) => set({ back: e.target.value })} InputLabelProps={{ shrink: true }} fullWidth />
-        <TextField label="Solde consommé" value={consumed} fullWidth InputProps={{ readOnly: true }}
+        <TextField label="Solde consommé" value={consumed} fullWidth
+          InputProps={{ readOnly: true, startAdornment: <Box component={Coins01} aria-hidden sx={{ width: 20, height: 20, color: 'grey.500', mr: 2, flexShrink: 0 }} /> }}
           helperText={COUNTED.has(f.type) ? `${counted} jour${counted > 1 ? 's' : ''} ouvré${counted > 1 ? 's' : ''} décompté${counted > 1 ? 's' : ''} du solde.` : 'Ce type ne décompte pas le solde de congés.'} />
         <TextField label="Description" multiline minRows={3} value={f.note} onChange={(e) => set({ note: e.target.value })} fullWidth />
 
@@ -125,9 +128,9 @@ export default function LeaveRequestDialog({ open, employee, date, defaultType, 
         </Box>
       </Box>
 
-      <Box sx={{ flexShrink: 0, px: pad, pt: 2, pb: pad, display: 'flex', gap: 3 }}>
-        <Button variant="outlined" onClick={onClose} sx={{ flex: 1 }}>Annuler</Button>
-        <Button variant="contained" onClick={save} sx={{ flex: 1 }}>Sauvegarder</Button>
+      <Box sx={{ flexShrink: 0, px: pad, pt: 2, pb: pad, display: 'flex', justifyContent: 'flex-end', gap: 3 }}>
+        <Button variant="outlined" onClick={onClose} sx={{ flex: isMobile ? 1 : 'none' }}>Annuler</Button>
+        <Button variant="contained" onClick={save} sx={{ flex: isMobile ? 1 : 'none' }}>Sauvegarder</Button>
       </Box>
     </Dialog>
   );

@@ -8,6 +8,8 @@ import { TODAY, fmtDuration, isWeekend, fmtDayHeader } from '../../domain/time';
 import { cellView, restAlert, weekHours } from '../../domain/planning';
 import type { CellView, PlanningIndex } from '../../domain/planning';
 import type { Employee } from '../../data/types';
+import { punchMark } from '../../domain/punches';
+import { usePunchStore } from '../../store/usePunchStore';
 import GridCell from './GridCell';
 import Legend from './Legend';
 import { usePlanningUi } from './usePlanningUi';
@@ -28,6 +30,7 @@ const paintable = (v: CellView) => v.kind !== 'leave' && v.kind !== 'outOfContra
 /** Week grid: sticky employee column, one column per day, hours column */
 export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay, footer }: Props) {
   const { selection, pending, paintId, checked, set } = usePlanningUi();
+  const manual = usePunchStore((s) => s.manual);
   const painting = useRef(false);
   useEffect(() => {
     const stop = () => { painting.current = false; };
@@ -122,7 +125,8 @@ export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay,
                               onClick={() => !paintId && onCell(emp, date, view)}
                               sx={{ p: 1, verticalAlign: 'top', borderLeft: `1px solid ${gray[100]}`, cursor: paintId ? (canPaint ? 'copy' : 'not-allowed') : 'pointer', bgcolor: date === activeDate ? brandTint : 'transparent', '&:focus-visible': { outline: `2px solid ${brand.focus}`, outlineOffset: -2 } }}
                             >
-                              <GridCell view={view} selected={selected} conflict={!!restAlert(idx, emp, date)} span={span} />
+                              <GridCell view={view} selected={selected} conflict={!!restAlert(idx, emp, date)} span={span}
+                                punch={view.kind === 'shift' ? punchMark(emp, date, view.shifts, manual[`${emp.id}_${date}`]) : undefined} />
                             </Box>
                           );
                         })}
