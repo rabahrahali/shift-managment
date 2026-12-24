@@ -25,6 +25,7 @@ import PublishDialog from './PublishDialog';
 import DraftStatus from './DraftStatus';
 import PaintCursor from './PaintCursor';
 import { usePlanningUi } from './usePlanningUi';
+import { groupEmployees, sortForGrouping } from './grouping';
 
 export default function PlanningPage() {
   const isMobile = useIsMobile();
@@ -43,14 +44,14 @@ export default function PlanningPage() {
   const assigned = new Set(currentAssignments(assignments).map((a) => a.employeeId));
   const withoutPlanning = employees.filter((e) => !assigned.has(e.id));
 
-  const visible = employees.filter((e) => {
+  const visible = sortForGrouping(employees.filter((e) => {
     const q = search.trim().toLowerCase();
     return (!q || `${e.name} ${e.matricule}`.toLowerCase().includes(q))
       && (!filters.site || e.site === filters.site)
       && (!filters.department || e.department === filters.department)
       && (!filters.team || e.team === filters.team)
       && (!filters.withoutPlanning || !assigned.has(e.id));
-  });
+  }), ui.groupBy);
 
   useEffect(() => {
     // Escape leaves paint mode first, then closes the side panel (dialogs handle their own Escape).
@@ -124,6 +125,7 @@ export default function PlanningPage() {
   const pageCount = Math.max(1, Math.ceil(visible.length / pageSize));
   const current = Math.min(page, pageCount - 1);
   const pageEmployees = visible.slice(current * pageSize, (current + 1) * pageSize);
+  const groups = groupEmployees(pageEmployees, visible, ui.groupBy);
   const pagination = visible.length > 0 && (
     <TablePagination page={current} pageSize={pageSize} total={visible.length} onPageChange={setPage} pageSizes={[5, 10, 25, 50]}
       onPageSizeChange={(s) => { setPageSize(s); setPage(0); }} />
@@ -132,14 +134,14 @@ export default function PlanningPage() {
     ? (
       <>
         {view === 'month'
-          ? <MobileMonth employees={pageEmployees} days={days} idx={idx} onDay={onDay} onCell={onMobileCell} />
-          : <MobileDayList employees={pageEmployees} days={days} idx={idx} onDay={onDay} onCell={onMobileCell} />}
+          ? <MobileMonth groups={groups} employees={pageEmployees} days={days} idx={idx} onDay={onDay} onCell={onMobileCell} />
+          : <MobileDayList groups={groups} employees={pageEmployees} days={days} idx={idx} onDay={onDay} onCell={onMobileCell} />}
         {pagination && <Box sx={{ mt: 4, border: 1, borderColor: 'grey.200', borderRadius: '12px', overflow: 'hidden', bgcolor: 'background.paper', '& > *': { borderTop: 0 } }}>{pagination}</Box>}
       </>
     )
     : (view === 'month'
-      ? <MonthGrid employees={pageEmployees} days={days} idx={idx} onCell={openCell} onPaint={paint} onDay={onDay} footer={pagination} />
-      : <WeekGrid employees={pageEmployees} days={days} idx={idx} onCell={openCell} onPaint={paint} onDay={onDay} footer={pagination} />);
+      ? <MonthGrid groups={groups} employees={pageEmployees} days={days} idx={idx} onCell={openCell} onPaint={paint} onDay={onDay} footer={pagination} />
+      : <WeekGrid groups={groups} employees={pageEmployees} days={days} idx={idx} onCell={openCell} onPaint={paint} onDay={onDay} footer={pagination} />);
   // From 1440px the panel docks next to the page (the sidebar collapses to make room);
   // below, it floats over the grid so the header and toolbar keep their layout.
   const panelOpen = !!selection && wide;
@@ -174,7 +176,7 @@ export default function PlanningPage() {
             open={selectOpen}
             onOpenChange={onSelectOpen}
             attention={!!pending}
-            sx={isMobile ? { width: '100%' } : { width: 260, flexShrink: 0 }}
+            sx={isMobile ? { width: '100%' } : { width: 240, flexShrink: 0 }}
           />
         )}
       />

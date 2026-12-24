@@ -6,6 +6,7 @@ import type { CellView, PlanningIndex } from '../../domain/planning';
 import type { Employee } from '../../data/types';
 import DayEmployeeList from './DayEmployeeList';
 import { usePlanningUi } from './usePlanningUi';
+import type { EmployeeGroup } from './grouping';
 
 interface Props {
   employees: Employee[];
@@ -13,10 +14,11 @@ interface Props {
   idx: PlanningIndex;
   onCell: (emp: Employee, date: string, view: CellView) => void;
   onDay: (date: string) => void;
+  groups?: EmployeeGroup[];
 }
 
 /** Mobile: a day strip, then one row per employee for the chosen day. Tap the chosen day again to open its panel. */
-export default function MobileDayList({ employees, days, idx, onCell, onDay }: Props) {
+export default function MobileDayList({ employees, days, idx, onCell, onDay, groups }: Props) {
   const { mobileDay, set } = usePlanningUi();
   const day = days.includes(mobileDay) ? mobileDay : days[0];
 
@@ -40,7 +42,7 @@ export default function MobileDayList({ employees, days, idx, onCell, onDay }: P
           );
         })}
       </Box>
-      <DayEmployeeList employees={employees} day={day} idx={idx} onCell={onCell} />
+      <DayEmployeeList groups={groups} employees={employees} day={day} idx={idx} onCell={onCell} />
     </>
   );
 }

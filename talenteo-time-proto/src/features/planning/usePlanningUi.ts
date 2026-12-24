@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import { TODAY, startOfMonth } from '../../domain/time';
+import { GROUP_KEY, GROUP_OPTIONS } from './grouping';
+import type { GroupBy } from './grouping';
 
 export type Selection = { type: 'cell'; employeeId: string; date: string } | { type: 'day'; date: string } | null;
 
@@ -17,6 +19,9 @@ interface PlanningUi {
   pending: { employeeId: string; date: string } | null;
   search: string;
   filters: Filters;
+  /** "Regrouper par" (remembered between visits) and the keys of the folded groups. */
+  groupBy: GroupBy;
+  collapsed: string[];
   checked: string[]; // employee ids
   assign: { open: boolean; startDate?: string; key: number };
   publishOpen: boolean;
@@ -34,6 +39,8 @@ export const usePlanningUi = create<PlanningUi>((set) => ({
   pending: null,
   search: '',
   filters: { site: '', department: '', team: '', withoutPlanning: false },
+  groupBy: GROUP_OPTIONS.find((o) => o.value === localStorage.getItem(GROUP_KEY))?.value ?? 'none',
+  collapsed: [],
   checked: [],
   assign: { open: false, key: 0 },
   publishOpen: false,

@@ -9,6 +9,7 @@ import type { Employee } from '../../data/types';
 import AlertCard from './AlertCard';
 import DayEmployeeList from './DayEmployeeList';
 import { usePlanningUi } from './usePlanningUi';
+import type { EmployeeGroup } from './grouping';
 
 interface Props {
   employees: Employee[];
@@ -16,6 +17,7 @@ interface Props {
   idx: PlanningIndex;
   onCell: (emp: Employee, date: string, view: CellView) => void;
   onDay: (date: string) => void;
+  groups?: EmployeeGroup[];
 }
 
 const dots = [
@@ -28,7 +30,7 @@ type DotKey = (typeof dots)[number]['key'];
 const Dot = ({ color }: { color: string }) => <Box component="span" sx={{ width: 5, height: 5, borderRadius: '50%', bgcolor: color, display: 'inline-block' }} />;
 
 /** Mobile month: a calendar with status dots, then the chosen day's employees and alerts. Tap the chosen day again for its panel. */
-export default function MobileMonth({ employees, days, idx, onCell, onDay }: Props) {
+export default function MobileMonth({ employees, days, idx, onCell, onDay, groups }: Props) {
   const { mobileDay, set } = usePlanningUi();
   const day = days.includes(mobileDay) ? mobileDay : days.includes(TODAY) ? TODAY : days[0];
   const lead = dayjs(days[0]).day(); // weeks start on Sunday
@@ -97,7 +99,7 @@ export default function MobileMonth({ employees, days, idx, onCell, onDay }: Pro
         <HeadcountTile label="Absents" value={absent} variant="success" />
         <HeadcountTile label="Non planifiés" value={unplanned} variant="warning" />
       </Box>
-      <DayEmployeeList employees={employees} day={day} idx={idx} onCell={onCell} />
+      <DayEmployeeList groups={groups} employees={employees} day={day} idx={idx} onCell={onCell} />
 
       {alerts.length > 0 && (
         <>

@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Badge, Box, Button, Divider, FormControlLabel, IconButton, Menu, MenuItem, Popover, Switch, TextField, Tooltip } from '@mui/material';
-import { AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronRight, FilterLines } from '@untitled-ui/icons-react';
+import { AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronRight, FilterLines, Settings04 } from '@untitled-ui/icons-react';
 import SearchField from '../../components/SearchField';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { shadows, status } from '../../theme';
 import { TODAY, addDays, addMonths, fmtMonth, fmtWeekRange, startOfMonth, sundayOf } from '../../domain/time';
 import type { Employee } from '../../data/types';
 import { usePlanningUi } from './usePlanningUi';
+import { GROUP_KEY, GROUP_OPTIONS } from './grouping';
+import type { GroupBy } from './grouping';
 
 interface Props {
   employees: Employee[];
@@ -22,9 +24,10 @@ const uniq = (xs: string[]) => [...new Set(xs)].sort((a, b) => a.localeCompare(b
 
 export default function PlanningToolbar({ employees, withoutPlanning, shiftSelect }: Props) {
   const isMobile = useIsMobile();
-  const { view, weekStart, month, mobileDay, selection, search, filters, set } = usePlanningUi();
+  const { view, weekStart, month, mobileDay, selection, search, filters, groupBy, set } = usePlanningUi();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [viewAnchor, setViewAnchor] = useState<HTMLElement | null>(null);
+  const [groupAnchor, setGroupAnchor] = useState<HTMLElement | null>(null);
   const active = [filters.site, filters.department, filters.team].filter(Boolean).length + Number(filters.withoutPlanning);
 
   const goWeek = (start: string) => set({ weekStart: start, mobileDay: start, selection: null });
@@ -57,6 +60,35 @@ export default function PlanningToolbar({ employees, withoutPlanning, shiftSelec
     </Tooltip>
   );
 
+  // "Regrouper par": Aucun regroupement · Établissement · Département · Équipe.
+  const onGroup = (g: GroupBy) => {
+    setGroupAnchor(null);
+    localStorage.setItem(GROUP_KEY, g); // the choice is remembered
+    set({ groupBy: g, collapsed: [] });
+  };
+  const groupLabel = GROUP_OPTIONS.find((o) => o.value === groupBy)!.label;
+  const groupButton = (
+    <>
+      <Tooltip title="Regrouper par">
+        <IconButton onClick={(e) => setGroupAnchor(e.currentTarget)} aria-haspopup="menu" aria-expanded={!!groupAnchor} aria-label={`Regrouper par : ${groupLabel}`}
+          sx={{ width: 40, height: 40, border: 1, borderColor: 'grey.300', borderRadius: '8px', color: 'grey.700', boxShadow: shadows.xs, flexShrink: 0 }}>
+          <Settings04 width={20} height={20} />
+        </IconButton>
+      </Tooltip>
+      <Menu anchorEl={groupAnchor} open={!!groupAnchor} onClose={() => setGroupAnchor(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: isMobile ? 'right' : 'left' }} transformOrigin={{ vertical: 'top', horizontal: isMobile ? 'right' : 'left' }}
+        MenuListProps={{ 'aria-label': 'Regrouper par' }} slotProps={{ paper: { sx: { mt: 1, width: 240 } } }}>
+        <Box sx={{ px: 4, pt: 2, pb: 1.5, fontSize: 12, lineHeight: '18px', fontWeight: 600, color: 'grey.600' }}>Regrouper par</Box>
+        {GROUP_OPTIONS.map((o) => (
+          <MenuItem key={o.value} selected={o.value === groupBy} onClick={() => onGroup(o.value)} sx={{ gap: 2, mx: 1.5, borderRadius: '6px', fontSize: 14, fontWeight: o.value === groupBy ? 600 : 500 }}>
+            <Box sx={{ flex: 1 }}>{o.label}</Box>
+            {o.value === groupBy && <Box component={Check} sx={{ width: 20, height: 20, color: 'brand.text' }} />}
+          </MenuItem>
+        ))}
+      </Menu>
+    </>
+  );
+
   const dateNav = (
     <Box sx={{ display: 'flex', border: 1, borderColor: 'grey.300', borderRadius: '8px', height: 40, overflow: 'hidden', flex: isMobile ? 1 : 'none', boxShadow: shadows.xs }}>
       <IconButton aria-label={view === 'month' ? 'Mois précédent' : 'Semaine précédente'} onClick={() => step(-1)} sx={{ borderRadius: 0, color: 'grey.700', px: 3 }}><ChevronLeft /></IconButton>
@@ -70,7 +102,7 @@ export default function PlanningToolbar({ employees, withoutPlanning, shiftSelec
     <>
       <Button variant="outlined" endIcon={<ChevronDown />} onClick={(e) => setViewAnchor(e.currentTarget)} aria-haspopup="menu" aria-label={`Vue : ${view === 'month' ? 'Mois' : 'Semaine'}`}
         // Fixed width (fits "Semaine"): switching to "Mois" never shifts the toolbar.
-        sx={{ flexShrink: 0, justifyContent: 'space-between', ...(isMobile ? { flex: 1, justifyContent: 'center' } : { width: 120 }) }}>
+        sx={{ flexShrink: 0, justifyContent: 'space-between', ...(isMobile ? { flex: 1, justifyContent: 'center' } : { width: 112 }) }}>
         {view === 'month' ? 'Mois' : 'Semaine'}
       </Button>
       <Menu anchorEl={viewAnchor} open={!!viewAnchor} onClose={() => setViewAnchor(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}
@@ -95,6 +127,7 @@ export default function PlanningToolbar({ employees, withoutPlanning, shiftSelec
           <Box sx={{ display: 'flex', gap: 2 }}>
             <SearchField value={search} onChange={(v) => set({ search: v })} placeholder="Rechercher un employé" sx={{ flex: 1 }} />
             {filterButton}
+            {groupButton}
           </Box>
           {shiftSelect}
           <Box sx={{ display: 'flex', gap: 2 }}>{dateNav}{today}</Box>
@@ -102,8 +135,9 @@ export default function PlanningToolbar({ employees, withoutPlanning, shiftSelec
         </>
       ) : (
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px 16px' }}>
-          <SearchField value={search} onChange={(v) => set({ search: v })} placeholder="Rechercher un employé" sx={{ width: 220, flexShrink: 0 }} />
+          <SearchField value={search} onChange={(v) => set({ search: v })} placeholder="Rechercher un employé" sx={{ width: 208, flexShrink: 0 }} />
           {filterButton}
+          {groupButton}
           {shiftSelect}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 4, ml: 'auto' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>{dateNav}{today}</Box>

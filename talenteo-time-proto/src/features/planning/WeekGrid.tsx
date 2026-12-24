@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import { Box, Checkbox, Typography } from '@mui/material';
 import dayjs from 'dayjs';
 import EmployeeAvatar from '../../components/EmployeeAvatar';
@@ -13,6 +13,8 @@ import { usePunchStore } from '../../store/usePunchStore';
 import GridCell from './GridCell';
 import Legend from './Legend';
 import { usePlanningUi } from './usePlanningUi';
+import GroupHeader from './GroupHeader';
+import type { EmployeeGroup } from './grouping';
 
 interface Props {
   employees: Employee[];
@@ -23,13 +25,16 @@ interface Props {
   onDay: (date: string) => void;
   /** Rendered at the bottom of the card, under the legend (pagination). */
   footer?: ReactNode;
+  /** Rows split by "Regrouper par"; all rows in one block when omitted. */
+  groups?: EmployeeGroup[];
 }
 
 const paintable = (v: CellView) => v.kind !== 'leave' && v.kind !== 'outOfContract';
 
 /** Week grid: sticky employee column, one column per day, hours column */
-export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay, footer }: Props) {
-  const { selection, pending, paintId, checked, set } = usePlanningUi();
+export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay, footer, groups }: Props) {
+  const { selection, pending, paintId, checked, collapsed, set } = usePlanningUi();
+  const groupList = groups ?? [{ key: '', label: '', short: '', count: employees.length, employees }];
   const manual = usePunchStore((s) => s.manual);
   const painting = useRef(false);
   useEffect(() => {
@@ -91,7 +96,10 @@ export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay,
             </tr>
           </thead>
           <tbody>
-            {employees.map((emp) => {
+            {groupList.map((g) => (
+              <Fragment key={g.key || 'all'}>
+              {g.key && <GroupHeader group={g} colSpan={days.length + 2} />}
+              {!collapsed.includes(g.key) && g.employees.map((emp) => {
                     const h = weekHours(idx, emp, days);
                     const cells: { date: string; view: CellView; span: number }[] = [];
                     for (const d of days) {
@@ -136,7 +144,8 @@ export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay,
                         </Box>
                       </Box>
                     );
-            })}
+            })}</Fragment>
+            ))}
           </tbody>
         </Box>
       </Box>
