@@ -1,15 +1,15 @@
 import type { ReactNode } from 'react';
 import { Fragment, useEffect, useRef } from 'react';
-import { Box, Checkbox, Tooltip, Typography } from '@mui/material';
-import { Flag01 } from '@untitled-ui/icons-react';
+import { Box, Tooltip, Typography } from '@mui/material';
 import dayjs from 'dayjs';
-import EmployeeAvatar from '../../components/EmployeeAvatar';
 import { brand, brandTint, gray } from '../../theme';
 import { HOLIDAYS, TODAY, fmtDuration, isWeekend } from '../../domain/time';
 import { cellView, monthHours, restAlert } from '../../domain/planning';
 import type { CellView, PlanningIndex } from '../../domain/planning';
 import type { Employee } from '../../data/types';
 import MonthCell from './MonthCell';
+import EmployeeCell from './EmployeeCell';
+import { hoursColor } from './hours';
 import Legend from './Legend';
 import { usePlanningUi } from './usePlanningUi';
 import GroupHeader from './GroupHeader';
@@ -30,13 +30,13 @@ interface Props {
 
 const paintable = (v: CellView) => v.kind !== 'leave' && v.kind !== 'outOfContract';
 // Sized so a 31-day month fits at 1440px with the sidebar open (it scrolls sideways below that).
-const EMPLOYEE_COL = 176;
+const EMPLOYEE_COL = 200;
 const DAY_COL = 26;
-const HOURS_COL = 80;
+const HOURS_COL = 72;
 
 /** Month grid: one narrow column per day with shift codes, monthly hours on the right. */
 export default function MonthGrid({ employees, days, idx, onCell, onPaint, onDay, footer, groups }: Props) {
-  const { selection, pending, paintId, checked, collapsed, set } = usePlanningUi();
+  const { selection, pending, paintId, collapsed } = usePlanningUi();
   const groupList = groups ?? [{ key: '', label: '', short: '', count: employees.length, employees }];
   const painting = useRef(false);
   useEffect(() => {
@@ -47,10 +47,8 @@ export default function MonthGrid({ employees, days, idx, onCell, onPaint, onDay
 
   // Only a day selection (click on the column header) highlights the whole column; a cell selection highlights the cell alone.
   const activeDate = selection?.type === 'day' ? selection.date : undefined;
-  const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
-  const allChecked = employees.length > 0 && employees.every((e) => checked.includes(e.id));
-  const someChecked = !allChecked && employees.some((e) => checked.includes(e.id));
-  const colBg = (d: string) => (d === activeDate ? brandTint : HOLIDAYS[d] ? gray[50] : 'transparent');
+  // Holiday columns grey (header and cells), weekend cells a lighter grey; the selected day wins.
+  const colBg = (d: string, cell = false) => (d === activeDate ? brandTint : HOLIDAYS[d] ? gray[100] : cell && isWeekend(d) ? gray[50] : 'transparent');
 
   const stickySx = { position: 'sticky', left: 0, zIndex: 2, bgcolor: 'background.paper', borderRight: `1px solid ${gray[200]}` } as const;
   const th = { height: 56, borderBottom: `1px solid ${gray[200]}`, fontSize: 12, fontWeight: 600, color: 'grey.500', whiteSpace: 'nowrap' } as const;
@@ -69,13 +67,7 @@ export default function MonthGrid({ employees, days, idx, onCell, onPaint, onDay
           </colgroup>
           <thead>
             <tr>
-              <Box component="th" sx={{ ...th, ...stickySx, zIndex: 3, pl: 4, textAlign: 'left' }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-                  <Checkbox sx={{ p: 0 }} checked={allChecked} indeterminate={someChecked} inputProps={{ 'aria-label': 'Sélectionner tous les employés' }}
-                    onChange={() => set({ checked: allChecked || someChecked ? [] : employees.map((e) => e.id) })} />
-                  Employé
-                </Box>
-              </Box>
+              <Box component="th" sx={{ ...th, ...stickySx, zIndex: 3, px: 3, textAlign: 'left', fontWeight: 500, color: 'grey.600' }}>Employé</Box>
               {days.map((d) => {
                 const today = d === TODAY;
                 const holiday = HOLIDAYS[d];
@@ -85,23 +77,22 @@ export default function MonthGrid({ employees, days, idx, onCell, onPaint, onDay
                     aria-current={today ? 'date' : undefined}
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onDay(d); } }}
                     sx={{
-                      ...th, p: 0, position: 'relative', textAlign: 'center', cursor: 'pointer', borderLeft: `1px solid ${gray[100]}`, bgcolor: colBg(d),
+                      ...th, p: 0, position: 'relative', textAlign: 'center', cursor: 'pointer', borderLeft: `1px solid ${gray[200]}`, bgcolor: colBg(d), ...(d === activeDate && { boxShadow: `inset 0 -2px 0 ${brand.focus}` }),
                       borderBottom: th.borderBottom,
                       '&:hover': { bgcolor: brandTint }, '&:focus-visible': { outline: `2px solid ${brand.focus}`, outlineOffset: -2 },
                     }}>
-                    <Box sx={{ color: today ? 'brand.text' : isWeekend(d) ? 'grey.400' : 'grey.500', fontWeight: today ? 700 : 600, lineHeight: '18px' }}>{dayjs(d).format('dd')}</Box>
+                    <Box sx={{ color: today ? 'brand.text' : 'grey.600', fontWeight: 400, lineHeight: '18px' }}>{dayjs(d).format('dd')}</Box>
                     <Box sx={{
-                      mx: 'auto', mt: 0.5, width: 22, height: 22, borderRadius: '50%', display: 'grid', placeItems: 'center',
-                      fontWeight: 600, color: today ? 'common.white' : 'grey.700', bgcolor: today ? 'primary.main' : 'transparent',
+                      mx: 'auto', mt: '2px', width: 24, height: 24, borderRadius: '50%', display: 'grid', placeItems: 'center',
+                      fontWeight: 600, color: today ? 'common.white' : 'grey.700', bgcolor: today ? 'brand.text' : 'transparent',
                     }}>
                       {dayjs(d).format('DD')}
                     </Box>
-                    {holiday && <Box component={Flag01} sx={{ position: 'absolute', top: 4, right: 2, width: 9, height: 9, color: 'grey.500' }} />}
                   </Box>
                 );
                 return holiday ? <Tooltip key={d} title={`Jour férié · ${holiday}`}>{header}</Tooltip> : header;
               })}
-              <Box component="th" sx={{ ...th, textAlign: 'right', pr: 4 }}>Heures</Box>
+              <Box component="th" sx={{ ...th, textAlign: 'right', pl: 2, pr: 3, fontWeight: 500, color: 'grey.600' }}>Heures</Box>
             </tr>
           </thead>
           <tbody>
@@ -112,15 +103,8 @@ export default function MonthGrid({ employees, days, idx, onCell, onPaint, onDay
               const h = monthHours(idx, emp, days);
               return (
                 <Box component="tr" key={emp.id} sx={{ '& > td': { borderBottom: `1px solid ${gray[200]}` }, '&:last-of-type > td': { borderBottom: 0 } }}>
-                  <Box component="td" sx={{ ...stickySx, pl: 4, pr: 2, height: 52 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
-                      <Checkbox sx={{ p: 0 }} checked={checked.includes(emp.id)} onChange={() => set({ checked: toggle(checked, emp.id) })} inputProps={{ 'aria-label': `Sélectionner ${emp.name}` }} />
-                      <EmployeeAvatar name={emp.name} src={emp.avatarUrl} size={28} />
-                      <Box sx={{ minWidth: 0 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 500, color: 'grey.900' }} noWrap>{emp.name}</Typography>
-                        <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>{emp.role} · {emp.team}</Typography>
-                      </Box>
-                    </Box>
+                  <Box component="td" sx={{ ...stickySx, px: 3, height: 60 }}>
+                    <EmployeeCell emp={emp} />
                   </Box>
                   {days.map((date) => {
                     const view = cellView(idx, emp, date);
@@ -135,18 +119,18 @@ export default function MonthGrid({ employees, days, idx, onCell, onPaint, onDay
                         onMouseEnter={() => { if (canPaint && painting.current) onPaint(emp, date, view); }}
                         onClick={() => !paintId && onCell(emp, date, view)}
                         sx={{
-                          p: '2px 1px', verticalAlign: 'middle', borderLeft: `1px solid ${gray[100]}`, bgcolor: colBg(date),
+                          p: '2px', verticalAlign: 'middle', borderLeft: `1px solid ${gray[200]}`, bgcolor: colBg(date, true),
                           cursor: paintId ? (canPaint ? 'copy' : 'not-allowed') : 'pointer',
                           '&:hover > *': { filter: 'brightness(0.96)' }, '&:focus-visible': { outline: `2px solid ${brand.focus}`, outlineOffset: -2 },
                         }}
                       >
-                        <MonthCell view={view} selected={selected} conflict={!!restAlert(idx, emp, date)} />
+                        <MonthCell view={view} selected={selected} conflict={!!restAlert(idx, emp, date)} holiday={!!HOLIDAYS[date]} />
                       </Box>
                     );
                   })}
-                  <Box component="td" sx={{ pr: 4, textAlign: 'right', whiteSpace: 'nowrap' }}>
-                    <Typography variant="subtitle2" sx={{ color: h.worked > h.target ? 'warning.dark' : 'grey.900' }}>{fmtDuration(h.worked)}</Typography>
-                    <Typography variant="caption" color="text.secondary">/ {fmtDuration(h.target)}</Typography>
+                  <Box component="td" title={`${fmtDuration(h.worked)} planifiées / ${fmtDuration(h.target)} au contrat`}
+                    sx={{ pl: 2, pr: 3, textAlign: 'right', whiteSpace: 'nowrap', fontSize: 14, lineHeight: '20px', fontWeight: 600, color: hoursColor(h) }}>
+                    {fmtDuration(h.worked)}
                   </Box>
                 </Box>
               );

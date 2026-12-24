@@ -39,13 +39,13 @@ export default function DayStatusChip({ status: s, sub, draft, selected, compact
       onClick={onClick}
       aria-label={l.label}
       sx={{
-        width: '100%', minWidth: 0, minHeight: compact ? 28 : 46, borderRadius: '8px', background: l.bg,
+        width: '100%', minWidth: 0, minHeight: compact ? 28 : 48, borderRadius: '6px', background: l.bg,
         border: `1px ${dashed ? 'dashed' : 'solid'} ${draft ? l.color : l.border}`, color: l.color,
         display: 'flex', alignItems: 'center', justifyContent: iconOnly || s === 'unplanned' || s === 'outOfContract' ? 'center' : 'flex-start',
-        gap: 1.5, px: 2, py: 1, fontSize: 12, lineHeight: '18px', fontWeight: 500, cursor: onClick ? 'pointer' : 'inherit',
+        gap: 1, px: 2, py: 1, fontSize: 12, lineHeight: '18px', fontWeight: 500, cursor: onClick ? 'pointer' : 'inherit',
         transition: 'background-color 120ms',
         ...(s === 'unplanned' && onClick && { '&:hover': { bgcolor: brand.bg, color: brand.text, borderColor: brand.border } }),
-        ...(selected && { outline: `2px solid ${brand.focus}`, outlineOffset: 1 }),
+        ...(selected && { outline: `2px solid ${brand.focus}`, outlineOffset: 2 }),
         ...sx as object,
       }}
     >
@@ -58,7 +58,7 @@ export default function DayStatusChip({ status: s, sub, draft, selected, compact
           {sub && <Box sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', opacity: 0.85 }}>{sub}</Box>}
         </Box>
       ) : <>
-      {Icon && <Box component={Icon} sx={{ width: s === 'unplanned' ? 16 : 14, height: s === 'unplanned' ? 16 : 14, flexShrink: 0 }} />}
+      {Icon && <Box component={Icon} sx={{ width: s === 'unplanned' ? 16 : 12, height: s === 'unplanned' ? 16 : 12, flexShrink: 0 }} />}
       {s === 'outOfContract' && l.label}
       {!iconOnly && (s === 'rest' || s === 'leave' || s === 'holiday') && (
         <Box sx={{ minWidth: 0 }}>

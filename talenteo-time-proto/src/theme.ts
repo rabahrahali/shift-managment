@@ -10,7 +10,7 @@ type Scale = Record<50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900, st
 type Tone = { bg: string; text: string; border: string; solid: string };
 export type ShiftColorKey =
   | 'green' | 'yellow' | 'orange' | 'blueLight' | 'blue' | 'indigo' | 'fuchsia' | 'pink';
-type StatusKey = 'success' | 'warning' | 'error' | 'blueLight';
+type StatusKey = 'success' | 'warning' | 'error' | 'blueLight' | 'purple';
 type BrandKey = 'main' | 'hover' | 'text' | 'focus' | 'bg' | 'border';
 
 interface Tokens {
@@ -38,6 +38,7 @@ const lightTokens: Tokens = {
     warning: { bg: '#FFFAEB', text: '#B54708', border: '#FEDF89', solid: '#F79009' },
     error: { bg: '#FEF3F2', text: '#D92D20', border: '#FECDCA', solid: '#F04438' },
     blueLight: { bg: '#F0F9FF', text: '#026AA2', border: '#B9E6FE', solid: '#0BA5EC' },
+    purple: { bg: '#F4F3FF', text: '#5925DC', border: '#D9D6FE', solid: '#7A5AF8' },
   },
   shift: {
     green: { bg: '#ECFDF3', text: '#067647', border: '#ABEFC6', solid: '#17B26A' },
@@ -63,6 +64,7 @@ const darkTokens: Tokens = {
     warning: { bg: '#33200A', text: '#FDB022', border: '#93370D', solid: '#F79009' },
     error: { bg: '#3A1410', text: '#F97066', border: '#912018', solid: '#F04438' },
     blueLight: { bg: '#0A2434', text: '#7CD4FD', border: '#065986', solid: '#0BA5EC' },
+    purple: { bg: '#1E1A3B', text: '#BDB4FE', border: '#4A1FB8', solid: '#7A5AF8' },
   },
   shift: Object.fromEntries(Object.entries(shiftSolids).map(([k, solid]) => [k, {
     bg: alpha(solid, 0.14), text: lighten(solid, 0.4), border: alpha(solid, 0.4), solid,

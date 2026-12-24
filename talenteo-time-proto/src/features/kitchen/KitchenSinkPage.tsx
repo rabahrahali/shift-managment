@@ -6,6 +6,10 @@ import PageHeader from '../../components/AppShell/PageHeader';
 import ShiftChip from '../../components/ShiftChip';
 import DayStatusChip from '../../components/DayStatusChip';
 import StatusBadge from '../../components/StatusBadge';
+import PlanningStatusIcon from '../../components/PlanningStatusIcon';
+import AbsenceBand from '../../components/AbsenceBand';
+import MonthCell from '../planning/MonthCell';
+import Legend from '../planning/Legend';
 import HeadcountTile from '../../components/HeadcountTile';
 import ResponsiveDialog from '../../components/ResponsiveDialog';
 import SidePanel from '../../components/SidePanel';
@@ -13,10 +17,14 @@ import ConfirmDialog from '../../components/ConfirmDialog';
 import EmployeeAvatar from '../../components/EmployeeAvatar';
 import { toast } from '../../components/toast';
 import { shiftColors } from '../../theme';
-import type { ShiftColor } from '../../data/types';
+import type { Absence, ScheduleEntry, ShiftColor } from '../../data/types';
 import TableDemo from './TableDemo';
 
 const colors = Object.keys(shiftColors) as ShiftColor[];
+
+const leave = (type: string, from: string, to: string, status?: Absence['status']): Absence =>
+  ({ employeeId: 'demo', type, from, to, daysCounted: 2, status });
+const entry = (status: 'published' | 'draft') => ({ status }) as unknown as ScheduleEntry;
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <Box component="section" sx={{ mb: 10 }}>
@@ -62,6 +70,10 @@ export default function KitchenSinkPage() {
           <Cell label="Sélectionné"><ShiftChip color="blueLight" code="M" hours="06:00–14:00" selected /></Cell>
           <Cell label="+1 (nuit)"><ShiftChip color="indigo" code="N" hours="22:00–06:00" nextDay /></Cell>
           <Cell label="Conflit"><ShiftChip color="blueLight" code="M" hours="06:00–14:00" draft conflict selected /></Cell>
+          <Cell label="Aucun pointage"><ShiftChip color="blueLight" code="M" hours="06:00–14:00" punch="none" /></Cell>
+          <Cell label="Pointage manquant"><ShiftChip color="blueLight" code="M" hours="06:00–14:00" punch="missing" /></Cell>
+          <Cell label="En poste"><ShiftChip color="blueLight" code="M" hours="06:00–14:00" punch="onSite" /></Cell>
+          <Cell label="Conflit + pointage"><ShiftChip color="indigo" code="N" hours="22:00–06:00" nextDay conflict punch="missing" /></Cell>
           <Cell label="2 horaires">
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <ShiftChip color="blueLight" code="M" hours="06:00–14:00" />
@@ -71,10 +83,44 @@ export default function KitchenSinkPage() {
         </Row>
       </Section>
 
+      <Section title="Planning status icon">
+        <Row>
+          <Cell label="Aucun pointage"><PlanningStatusIcon status="none" /></Cell>
+          <Cell label="Pointage manquant"><PlanningStatusIcon status="missing" /></Cell>
+          <Cell label="En poste"><PlanningStatusIcon status="onSite" /></Cell>
+        </Row>
+      </Section>
+
+      <Section title="Absence band">
+        <Row>
+          <Box sx={{ width: 240 }}><AbsenceBand absence={leave('Congé annuel', '2026-11-16', '2026-11-17')} /></Box>
+          <Box sx={{ width: 240 }}><AbsenceBand absence={leave('Maladie', '2026-11-18', '2026-11-18')} /></Box>
+          <Box sx={{ width: 240 }}><AbsenceBand absence={leave('Congé annuel', '2026-11-23', '2026-11-26', 'pending')} /></Box>
+          <Box sx={{ width: 240 }}><AbsenceBand absence={leave('Congé annuel', '2026-11-16', '2026-11-17')} selected /></Box>
+        </Row>
+      </Section>
+
+      <Section title="MonthCell (vue mois)">
+        <Row>
+          <Cell label="Horaire"><ShiftChip size="compact" color="blueLight" code="M" /></Cell>
+          <Cell label="Congé"><MonthCell view={{ kind: 'leave', absence: leave('Congé annuel', '2026-11-16', '2026-11-17') }} selected={false} conflict={false} /></Cell>
+          <Cell label="Maladie"><MonthCell view={{ kind: 'leave', absence: leave('Maladie', '2026-11-18', '2026-11-18') }} selected={false} conflict={false} /></Cell>
+          <Cell label="Repos"><MonthCell view={{ kind: 'rest', entry: entry('published') }} selected={false} conflict={false} /></Cell>
+          <Cell label="Repos brouillon"><MonthCell view={{ kind: 'rest', entry: entry('draft') }} selected={false} conflict={false} /></Cell>
+          <Cell label="Férié"><MonthCell view={{ kind: 'rest', entry: entry('published') }} holiday selected={false} conflict={false} /></Cell>
+          <Cell label="Non planifié"><MonthCell view={{ kind: 'unplanned' }} selected={false} conflict={false} /></Cell>
+          <Cell label="Hors contrat"><MonthCell view={{ kind: 'outOfContract' }} selected={false} conflict={false} /></Cell>
+        </Row>
+      </Section>
+
+      <Section title="Légende du planning">
+        <Legend />
+      </Section>
+
       <Section title="DayStatusChip">
         <Row>
           <Cell label="Repos"><DayStatusChip status="rest" /></Cell>
-          <Cell label="Congé"><DayStatusChip status="leave" sub="16 → 17 nov." /></Cell>
+          <Cell label="Congé (liste)"><DayStatusChip status="leave" sub="Congé annuel" stacked /></Cell>
           <Cell label="Hors contrat"><DayStatusChip status="outOfContract" /></Cell>
           <Cell label="Non planifié"><DayStatusChip status="unplanned" onClick={() => undefined} /></Cell>
           <Cell label="Repos brouillon"><DayStatusChip status="rest" draft selected /></Cell>
