@@ -1,39 +1,32 @@
 import { Box } from '@mui/material';
-import { Plane } from '@untitled-ui/icons-react';
+import { Flag01, Moon01 } from '@untitled-ui/icons-react';
 import ShiftChip from '../../components/ShiftChip';
 import DayStatusChip from '../../components/DayStatusChip';
-import { brand, status } from '../../theme';
+import AbsenceBand from '../../components/AbsenceBand';
+import { gray } from '../../theme';
 import { fmtRange, isOvernight } from '../../domain/time';
-import type { Absence } from '../../data/types';
-import { leaveRange } from './myDay';
 import type { MyDay } from './myDay';
 
 interface Props {
   day: MyDay;
   /**
-   * row: week agenda row (shifts side by side, multi-day leave on one line with the days counted).
-   * stack: desktop month cell (shifts one under the other).
-   * code: phone month (code or icon only).
+   * row: week agenda row (48 px chips one under the other; a leave is an absence band).
+   * stack: desktop month cell (48 px chips one under the other; the calendar draws the leave band).
+   * code: phone month (24 px chips, code or icon only; the calendar draws the leave band).
    */
   size: 'row' | 'stack' | 'code';
   selected?: boolean;
 }
 
-/** Leave over several days, in the week agenda: icon, type + dates, days counted on the right. */
-function LeaveRow({ absence, selected }: { absence: Absence; selected?: boolean }) {
-  const t = status.success;
+/** Phone month: icon-only chip for rest and holiday days (Figma "Day status" Size=Compact). */
+function IconChip({ day }: { day: 'rest' | 'holiday' }) {
+  const Icon = day === 'rest' ? Moon01 : Flag01;
   return (
-    <Box aria-label={`Congé · ${absence.type}`} sx={{
-      width: '100%', minWidth: 0, borderRadius: '8px', bgcolor: t.bg, border: `1px solid ${t.border}`, color: t.text,
-      display: 'flex', alignItems: 'center', gap: 2, px: 2.5, fontSize: 12, lineHeight: '18px',
-      ...(selected && { outline: `2px solid ${brand.focus}`, outlineOffset: 1 }),
+    <Box aria-label={day === 'rest' ? 'Repos' : 'Férié'} sx={{
+      width: '100%', height: 24, borderRadius: '6px', bgcolor: gray[50], border: `1px solid ${gray[200]}`, color: gray[600],
+      display: 'grid', placeItems: 'center',
     }}>
-      <Box component={Plane} sx={{ width: 16, height: 16, flexShrink: 0 }} />
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Box sx={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{absence.type}</Box>
-        <Box sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{leaveRange(absence)}</Box>
-      </Box>
-      <Box sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>{absence.daysCounted} j décomptés</Box>
+      <Icon width={12} height={12} />
     </Box>
   );
 }
@@ -43,35 +36,39 @@ export default function MyDayChip({ day, size, selected }: Props) {
   if (day.kind === 'shift') {
     if (size === 'code') {
       return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.5 }}>
-          {day.shifts.map((s) => <ShiftChip key={s.id} code={s.code} color={s.color} size="compact" selected={selected} sx={{ minWidth: 36 }} />)}
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, width: '100%' }}>
+          {day.shifts.map((s) => (
+            <ShiftChip key={s.id} code={s.code} color={s.color} size="compact" selected={selected} sx={{ width: '100%', height: 24 }} />
+          ))}
         </Box>
       );
     }
-    const row = size === 'row';
     return (
-      <Box sx={{ display: 'flex', flexDirection: row ? 'row' : 'column', gap: 1, width: '100%', height: row ? '100%' : 'auto' }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, width: '100%' }}>
         {day.shifts.map((s) => (
           <ShiftChip key={s.id} code={s.code} color={s.color} hours={fmtRange(s)} nextDay={isOvernight(s)} selected={selected}
-            sx={row ? { height: '100%', flex: 1, minWidth: 0 } : undefined} />
+            sx={{ height: 48, width: '100%', minWidth: 0 }} />
         ))}
       </Box>
     );
   }
   if (day.kind === 'none') return null;
-  // On the phone month, rest days stay empty: the grey weekend background already says it.
-  if (size === 'code' && day.kind === 'rest') return null;
-  if (size === 'row' && day.kind === 'leave' && day.absence.from !== day.absence.to) return <LeaveRow absence={day.absence} selected={selected} />;
-
-  const sub = day.kind === 'leave' ? day.absence.type : day.kind === 'holiday' ? day.name : undefined;
+  if (day.kind === 'leave') {
+    if (size !== 'row') return null;
+    const a = day.absence;
+    return (
+      <AbsenceBand absence={a} selected={selected} sx={{ width: '100%' }}
+        extra={a.from !== a.to ? `${a.daysCounted} j décomptés` : undefined} />
+    );
+  }
+  if (size === 'code') return <IconChip day={day.kind} />;
   return (
     <DayStatusChip
       status={day.kind}
-      sub={size === 'code' ? undefined : sub}
-      iconOnly={size === 'code'}
+      sub={day.kind === 'holiday' ? day.name : undefined}
       stacked
       selected={selected}
-      sx={size === 'code' ? { width: 36, minHeight: 24, px: 0, py: 0.5 } : size === 'row' ? { height: '100%', alignItems: 'flex-start', minHeight: 0 } : { minHeight: 0 }}
+      sx={{ height: 48, alignItems: 'flex-start', px: 2, py: 1 }}
     />
   );
 }

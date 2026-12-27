@@ -15,10 +15,11 @@ import { buildIndex } from '../../domain/planning';
 import { CURRENT_USER } from '../../domain/history';
 import {
   HOLIDAYS, TODAY, addDays, addMonths, fmtBreak, fmtDuration, fmtLongDate, fmtMonth, fmtRange,
-  fmtWeekRange, isWeekend, monthDays, shiftRanges, startOfMonth, sundayOf, weekDays, workedMin,
+  fmtWeekRange, monthDays, shiftRanges, startOfMonth, sundayOf, weekDays, workedMin,
 } from '../../domain/time';
 import type { Absence, Shift } from '../../data/types';
-import { brand, gray } from '../../theme';
+import { brand, brandTint, gray, status } from '../../theme';
+import { absenceTone, fmtAbsenceDates } from '../../components/absenceStyle';
 import { ME_ID, myDay, myDayLabel } from './myDay';
 import type { MyDay } from './myDay';
 import MyDayChip from './MyDayChip';
@@ -27,8 +28,8 @@ type View = 'week' | 'month';
 
 const line = `1px solid ${gray[200]}`;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-/** Weekend and holiday days are tinted, like the manager planning. */
-const dayBg = (d: string) => (HOLIDAYS[d] ? gray[100] : isWeekend(d) ? gray[50] : 'background.paper');
+/** Holidays are tinted; weekends stay white (Figma Mon planning 10089:313934). */
+const dayBg = (d: string) => (HOLIDAYS[d] ? gray[100] : 'background.paper');
 const DETAIL_WIDTH = 320;
 
 /**
@@ -163,16 +164,21 @@ function DayDetail({ employeeId, date, day, team, isMobile }: { employeeId: stri
   const [confirm, setConfirm] = useState(false);
   const multi = day.kind === 'shift' && day.shifts.length > 1;
   const when = date === TODAY ? 'Aujourd’hui' : cap(dayjs(date).format('dddd D'));
-  const title = multi ? `${when} · ${day.shifts.length} horaires` : `${when} · ${myDayLabel(day)}`;
+  const leave = day.kind === 'leave';
+  const title = leave ? cap(fmtLongDate(date)) : multi ? `${when} · ${day.shifts.length} horaires` : `${when} · ${myDayLabel(day)}`;
   const worked = day.kind === 'shift' ? day.shifts.reduce((sum, s) => sum + workedMin(s), 0) : 0;
   const lead = day.kind === 'shift'
     ? !multi && <ShiftChip code={day.shifts[0].code} color={day.shifts[0].color} size="compact" sx={{ minWidth: 36, height: 24 }} />
-    : day.kind === 'leave'
-      ? <DayStatusChip status="leave" sx={{ width: 'auto', minHeight: 28, flexShrink: 0, px: 2 }} />
-      : day.kind !== 'none' && <DayStatusChip status={day.kind} iconOnly sx={{ width: 36, minHeight: 24, px: 0, py: 0.5, flexShrink: 0 }} />;
+    : day.kind !== 'none' && day.kind !== 'leave' && <DayStatusChip status={day.kind} iconOnly sx={{ width: 36, minHeight: 24, px: 0, py: 0.5, flexShrink: 0 }} />;
   const badge = multi ? <StatusBadge tone="gray">{fmtDuration(worked)}</StatusBadge>
-    : day.kind === 'leave' ? (day.absence.status === 'pending' ? <StatusBadge tone="warning">En attente</StatusBadge> : <StatusBadge tone="success">Validé</StatusBadge>)
-      : null;
+    : null;
+  // Leave: the full date as title, then the type and its status (Figma 10089:314062).
+  const sub = day.kind === 'leave' ? (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: 14, lineHeight: '20px', color: 'grey.600' }}>
+      {day.absence.type}
+      {day.absence.status === 'pending' ? <StatusBadge tone="warning">En attente</StatusBadge> : <StatusBadge tone="success">Validé</StatusBadge>}
+    </Box>
+  ) : <Typography sx={{ fontSize: 14, lineHeight: '20px', color: 'grey.600' }}>{fmtLongDate(date)}</Typography>;
   const teamRow = <Detail icon={<Users01 />} label="Équipe" value={`${team} · ${CURRENT_USER} (responsable)`} />;
 
   const cancel = () => {
@@ -188,7 +194,7 @@ function DayDetail({ employeeId, date, day, team, isMobile }: { employeeId: stri
         {lead}
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Typography sx={{ fontSize: 16, lineHeight: '24px', fontWeight: 600, color: 'grey.900' }}>{title}</Typography>
-          <Typography sx={{ fontSize: 14, lineHeight: '20px', color: 'grey.600' }}>{fmtLongDate(date)}</Typography>
+          {sub}
         </Box>
         {badge && <Box sx={{ flexShrink: 0 }}>{badge}</Box>}
       </Box>
@@ -254,12 +260,12 @@ const cellSx = {
   '&:focus-visible': { outline: `2px solid ${brand.focus}`, outlineOffset: -2 },
 } as const;
 
-function DateBadge({ date, size, muted }: { date: string; size: number; muted?: boolean }) {
+function DateBadge({ date, size, font, muted }: { date: string; size: number; font: number; muted?: boolean }) {
   const today = date === TODAY;
   return (
     <Box sx={{
-      width: today ? size : 'auto', minWidth: today ? size : 0, height: today ? size : 18, borderRadius: '50%', display: 'grid', placeItems: 'center', flexShrink: 0,
-      fontSize: 12, lineHeight: '18px', fontWeight: today ? 600 : 500,
+      width: size, height: size, borderRadius: '50%', display: 'grid', placeItems: 'center', flexShrink: 0,
+      fontSize: font, lineHeight: '18px', fontWeight: today || font === 12 ? 600 : 500,
       color: today ? 'common.white' : muted ? 'grey.500' : 'grey.700', bgcolor: today ? 'primary.main' : 'transparent',
     }}>
       {dayjs(date).format('D')}
@@ -267,27 +273,65 @@ function DateBadge({ date, size, muted }: { date: string; size: number; muted?: 
   );
 }
 
-/** Week (desktop and phone): one row per day, the date on the left (Figma 9622:99994). */
+/** Week (desktop and phone): one row per day, the date on the left, chips one under the other (Figma 10089:313936). */
 function WeekAgenda({ days, dayOf, selected, onSelect }: CalendarProps & { days: string[] }) {
   return (
     <Box sx={{ border: line, borderRadius: '12px', overflow: 'hidden', bgcolor: 'background.paper' }}>
-      {days.map((d, i) => (
+      {days.map((d, i) => {
+        // A selected leave day tints its date column instead of ringing the band (Figma 10089:314200).
+        const leaveSelected = d === selected && dayOf(d).kind === 'leave';
+        return (
         <Box key={d} {...pickable(d, onSelect)} aria-label={fmtLongDate(d)} aria-pressed={d === selected} aria-current={d === TODAY ? 'date' : undefined}
-          sx={{ ...cellSx, display: 'flex', height: 64, bgcolor: dayBg(d), borderBottom: i < 6 ? line : 0 }}>
-          <Box sx={{ width: 56, flexShrink: 0, borderRight: line, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
+          sx={{ ...cellSx, display: 'flex', minHeight: 64, bgcolor: dayBg(d), borderBottom: i < 6 ? line : 0 }}>
+          <Box sx={{ width: 56, flexShrink: 0, borderRight: line, bgcolor: leaveSelected ? brandTint : 'transparent', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 0.5, px: 0.5, py: 1 }}>
             <Typography sx={{ fontSize: 12, lineHeight: '18px', color: d === TODAY ? 'brand.text' : 'grey.600' }}>{dayjs(d).format('dd')}</Typography>
-            <DateBadge date={d} size={24} />
+            <DateBadge date={d} size={24} font={12} />
           </Box>
-          <Box sx={{ flex: 1, minWidth: 0, px: 1, py: 1.5, display: 'flex' }}>
-            <MyDayChip day={dayOf(d)} size="row" selected={d === selected} />
+          <Box sx={{ flex: 1, minWidth: 0, px: 1, py: 1.5, display: 'flex', alignItems: 'center' }}>
+            <MyDayChip day={dayOf(d)} size="row" selected={d === selected && !leaveSelected} />
           </Box>
         </Box>
-      ))}
+        );
+      })}
     </Box>
   );
 }
 
-/** Month: Sunday → Saturday weeks; days of the next/previous month are greyed and empty. */
+/**
+ * One cell's piece of a leave band: the band runs across the days of the week row (each piece bleeds into the cell
+ * padding and over the column line), with the type and its status on the first piece only (desktop).
+ */
+function LeavePiece({ absence: a, date, compact }: { absence: Absence; date: string; compact: boolean }) {
+  const dow = dayjs(date).day();
+  const start = date === a.from || dow === 0 || dayjs(date).date() === 1;
+  const end = date === a.to || dow === 6 || dayjs(date).add(1, 'day').date() === 1;
+  const pending = a.status === 'pending';
+  const c = pending ? status.warning : absenceTone(a.type);
+  const stripe = `color-mix(in srgb, ${c.bg} 55%, ${c.border})`;
+  const pad = compact ? 4 : 8;
+  const r = '6px';
+  return (
+    <Box aria-label={`${a.type}${pending ? ' · en attente' : ''}`} sx={{
+      position: 'relative', zIndex: 1, height: compact ? 24 : 48, minWidth: 0,
+      ml: start ? 0 : `-${pad + 1}px`, mr: end ? 0 : `-${pad}px`,
+      border: `1px solid ${c.border}`, borderLeftWidth: start ? 1 : 0, borderRightWidth: end ? 1 : 0,
+      borderRadius: `${start ? r : 0} ${end ? r : 0} ${end ? r : 0} ${start ? r : 0}`,
+      // Fixed attachment keeps the stripes continuous from one piece to the next.
+      background: `repeating-linear-gradient(-45deg, ${c.bg} 0 5px, ${stripe} 5px 8.5px) fixed`,
+      display: 'flex', flexDirection: 'column', justifyContent: 'center', px: start ? 2.5 : 0,
+      fontSize: 12, lineHeight: '18px', color: gray[900], whiteSpace: 'nowrap', overflow: 'hidden',
+    }}>
+      {start && !compact && (
+        <>
+          <Box sx={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis' }}>Congé</Box>
+          <Box sx={{ color: pending ? gray[900] : gray[600], overflow: 'hidden', textOverflow: 'ellipsis' }}>{pending ? 'En attente' : fmtAbsenceDates(a).replace(/ ?– ?/, ' – ')}</Box>
+        </>
+      )}
+    </Box>
+  );
+}
+
+/** Month: Sunday → Saturday weeks; days of the next/previous month are greyed and empty (Figma 10089:315023). */
 function MonthCalendar({ month, compact, dayOf, selected, onSelect }: CalendarProps & { month: string; compact: boolean }) {
   const days = monthDays(month);
   const first = sundayOf(days[0]);
@@ -299,28 +343,33 @@ function MonthCalendar({ month, compact, dayOf, selected, onSelect }: CalendarPr
 
   return (
     <Box sx={{ border: line, borderRadius: '12px', overflow: 'hidden', display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', bgcolor: 'background.paper' }}>
-      {heads.map((d, i) => compact ? (
-        <Typography key={d} sx={{ py: 2, textAlign: 'center', fontSize: 12, lineHeight: '18px', fontWeight: 500, color: 'grey.600' }}>{dayjs(d).format('dd')}</Typography>
-      ) : (
-        <Box key={d} sx={{ height: 36, px: 2, display: 'flex', alignItems: 'center', bgcolor: isWeekend(d) ? gray[50] : 'background.paper', borderRight: i < 6 ? line : 0 }}>
-          <Typography sx={{ fontSize: 12, lineHeight: '18px', fontWeight: 500, color: 'grey.700' }}>{cap(dayjs(d).format('ddd').replace('.', ''))}</Typography>
+      {heads.map((d, i) => (
+        <Box key={d} sx={{
+          height: compact ? 32 : 40, px: compact ? 0.5 : 2, display: 'flex', alignItems: 'center', justifyContent: compact ? 'center' : 'flex-start',
+          borderRight: i < 6 ? line : 0,
+        }}>
+          <Typography sx={{ fontSize: 12, lineHeight: '18px', color: 'grey.600' }}>
+            {compact ? dayjs(d).format('dd') : cap(dayjs(d).format('ddd').replace('.', ''))}
+          </Typography>
         </Box>
       ))}
       {cells.map((d, i) => {
         const own = inMonth(d);
+        const day = own ? dayOf(d) : null;
         return (
           <Box key={d} {...(own ? pickable(d, onSelect) : {})} aria-label={own ? fmtLongDate(d) : undefined} aria-pressed={own ? d === selected : undefined}
             aria-current={d === TODAY ? 'date' : undefined}
             sx={{
-              ...(own ? cellSx : {}), minWidth: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column',
+              ...(own ? cellSx : {}), minWidth: 0, display: 'flex', flexDirection: 'column',
               borderTop: line, borderLeft: i % 7 ? line : 0, bgcolor: own ? dayBg(d) : gray[50],
-              ...(compact
-                ? { minHeight: 60, alignItems: 'center', gap: 1, py: 1.5 }
-                // Desktop: the date on top, the chip(s) under it (Figma 9783:125391).
-                : { minHeight: 92, gap: 1.5, p: 2 }),
+              ...(compact ? { minHeight: 64, gap: 1, p: 1 } : { minHeight: 94, gap: 1.5, p: 2 }),
             }}>
-            <DateBadge date={d} size={compact ? 22 : 24} muted={!own} />
-            {own && <MyDayChip day={dayOf(d)} size={compact ? 'code' : 'stack'} selected={d === selected} />}
+            <Box sx={{ display: 'flex', justifyContent: compact ? 'center' : 'flex-start' }}>
+              <DateBadge date={d} size={compact ? 20 : 24} font={compact ? 12 : 14} muted={!own} />
+            </Box>
+            {day && (day.kind === 'leave'
+              ? <LeavePiece absence={day.absence} date={d} compact={compact} />
+              : <MyDayChip day={day} size={compact ? 'code' : 'stack'} selected={d === selected} />)}
           </Box>
         );
       })}
