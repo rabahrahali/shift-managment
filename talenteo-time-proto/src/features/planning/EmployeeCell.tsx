@@ -1,6 +1,5 @@
 import { Box } from '@mui/material';
 import EmployeeAvatar from '../../components/EmployeeAvatar';
-import { hoursColor } from './hours';
 import { fmtDate, fmtDuration } from '../../domain/time';
 import type { Employee } from '../../data/types';
 
@@ -22,7 +21,7 @@ export default function EmployeeCell({ emp, hours, unplanned }: Props) {
         <Box sx={{ fontWeight: 500, color: 'grey.900', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{emp.name}</Box>
         <Box sx={{ color: 'grey.600', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{emp.role}{note && ` · ${note}`}</Box>
         {hours && (
-          <Box sx={{ pt: '2px', fontSize: 12, lineHeight: '18px', fontWeight: 600, color: hoursColor(hours) }}
+          <Box sx={{ pt: '2px', fontSize: 12, lineHeight: '18px', fontWeight: 600, color: 'grey.600' }}
             title={`${fmtDuration(hours.worked)} planifiées / ${fmtDuration(hours.target)} au contrat`}>
             {fmtDuration(hours.worked)}
           </Box>
