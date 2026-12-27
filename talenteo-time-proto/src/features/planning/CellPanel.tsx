@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { Box, Button, Link, Typography } from '@mui/material';
 import {
   Briefcase01, CalendarDate, ChevronLeft, ChevronRight, Clock, CoinsStacked01, Edit05, File06, Flag05, Loading01, LogOut01, MarkerPin04, Passcode, Plus, Trash01, UserCheck01, Users01,
@@ -31,6 +32,10 @@ interface Props {
   date: string;
   idx: PlanningIndex;
   onClose: () => void;
+  /** Employee profile: the employee card is left out (the page is already theirs). */
+  hideEmployee?: boolean;
+  /** Shown under the sections in consultation (profile: "Ouvrir cette journée dans le planning"). */
+  after?: ReactNode;
 }
 
 /** detail = consultation (default) · edit = change the day's shifts (drafts) · punch = add a punch by hand */
@@ -48,7 +53,7 @@ const shiftSub = (s: Shift) => `${fmtRange(s).replace('–', ' – ')}${isOverni
 const chip = (s: Shift) => <ShiftChip size="compact" code={s.code} color={s.color} sx={{ minWidth: 36, height: 24 }} />;
 
 /** Cell side panel: day detail with punches (default), shift editing, manual punch entry. */
-export default function CellPanel({ employee, date, idx, onClose }: Props) {
+export default function CellPanel({ employee, date, idx, onClose, hideEmployee, after }: Props) {
   const { shifts } = useAppStore();
   const cellKey = employee ? `${employee.id}_${date}` : '';
   const manual = usePunchStore((s) => s.manual[cellKey]);
@@ -219,6 +224,7 @@ export default function CellPanel({ employee, date, idx, onClose }: Props) {
       )}
       footer={footer}
     >
+      {!hideEmployee && (
       <Box sx={{ display: 'flex', gap: 5, alignItems: 'flex-start', border: 1, borderColor: 'grey.200', borderRadius: '16px', p: 4 }}>
         <EmployeeAvatar name={employee.name} src={employee.avatarUrl} size={72} />
         <Box sx={{ minWidth: 0, flex: 1 }}>
@@ -238,6 +244,7 @@ export default function CellPanel({ employee, date, idx, onClose }: Props) {
           </Box>
         </Box>
       </Box>
+      )}
 
       {mode === 'edit' ? editContent : (
         <>
@@ -252,6 +259,7 @@ export default function CellPanel({ employee, date, idx, onClose }: Props) {
               </PanelSection>
               {pointages}
               {leaveSection}
+              {after}
             </>
           )}
         </>

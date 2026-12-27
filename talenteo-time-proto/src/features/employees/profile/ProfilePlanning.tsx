@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ComponentType, KeyboardEvent, ReactNode, SVGProps } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Box, Button, IconButton, Link, Typography } from '@mui/material';
-import { Calendar, ChevronLeft, ChevronRight, Clock, Plus, RefreshCcw01, SlashCircle01, Trash01, UserCheck01 } from '@untitled-ui/icons-react';
+import { Calendar, ChevronLeft, ChevronRight, ClipboardCheck, Plus, Trash01 } from '@untitled-ui/icons-react';
 import dayjs from 'dayjs';
 import ConfirmDialog from '../../../components/ConfirmDialog';
 import DayStatusChip from '../../../components/DayStatusChip';
@@ -20,11 +20,13 @@ import {
 } from '../../../domain/time';
 import { REST } from '../../../data/types';
 import type { CycleDay, Employee, ModelAssignment, PlanningModel, Shift } from '../../../data/types';
-import { brand, brandTint, gray, status as statusColors } from '../../../theme';
+import { brand, gray } from '../../../theme';
 import AssignModelDialog from '../../planning/AssignModelDialog';
 import { usePlanningUi } from '../../planning/usePlanningUi';
-import ProfileDayDetail from './ProfileDayDetail';
-import { cellPunchIcon, monthCounts, periodDates, periodStatus, profileDay, punchLine } from './profileDay';
+import CellPanel from '../../planning/CellPanel';
+import LeaveBandPiece from '../../../components/LeaveBandPiece';
+import PlanningStatusIcon from '../../../components/PlanningStatusIcon';
+import { cellPunchIcon, monthCounts, periodStatus, profileDay } from './profileDay';
 import type { PeriodStatus, ProfileDay } from './profileDay';
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
@@ -35,13 +37,6 @@ const PERIOD_BADGE: Record<PeriodStatus, [BadgeTone, string]> = {
   upcoming: ['blueLight', 'À venir'],
   draft: ['brand', 'Brouillon · à publier'],
 };
-/** Punch status icons of the cells, in the legend order. */
-const PUNCH_ICON: Record<'none' | 'missing' | 'onSite', [Icon, string, string]> = {
-  none: [SlashCircle01, statusColors.error.text, 'Aucun pointage'],
-  missing: [Clock, statusColors.warning.text, 'Pointage manquant'],
-  onSite: [UserCheck01, statusColors.success.text, 'En poste'],
-};
-
 /** Click / Enter / Space opens the day. */
 const pickable = (onPick: () => void) => ({
   role: 'button', tabIndex: 0, onClick: onPick,
@@ -115,12 +110,18 @@ export default function ProfilePlanning({ employee }: { employee: Employee }) {
     </Box>
   );
 
-  const detailDay = selected ? dayOf(selected) : null;
+  const openInPlanning = (d: string) => {
+    usePlanningUi.getState().set({
+      weekStart: sundayOf(d), month: startOfMonth(d), mobileDay: d,
+      selection: { type: 'cell', employeeId: employee.id, date: d },
+    });
+    navigate('/planning');
+  };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: isMobile ? 8 : 10 }}>
       <Box component="section">
-        <SectionHeader icon={RefreshCcw01} title="Modèles de planning assignés">
+        <SectionHeader icon={ClipboardCheck} title="Modèles de planning assignés">
           <Button variant="contained" startIcon={<Plus />} onClick={openAssign} fullWidth={isMobile}>Affecter un modèle</Button>
         </SectionHeader>
         {periods.length ? (
@@ -142,14 +143,14 @@ export default function ProfilePlanning({ employee }: { employee: Employee }) {
           <MonthGrid month={month} dayOf={dayOf} selected={selected} onPick={pick} compact={isMobile} />
           <Legend />
         </Box>
-        {detailDay && (
-          <ProfileDayDetail
-            employee={employee}
-            day={detailDay}
-            onPrev={() => pick(addDays(detailDay.date, -1))}
-            onNext={() => pick(addDays(detailDay.date, 1))}
-            onClose={() => setSelected(null)}
-          />
+        {selected && (
+          <CellPanel key={selected} employee={employee} date={selected} idx={idx} hideEmployee onClose={() => setSelected(null)}
+            after={(
+              <Link component="button" type="button" underline="hover" onClick={() => openInPlanning(selected)}
+                sx={{ display: 'block', mt: 5, fontSize: 14, fontWeight: 600, color: 'brand.text' }}>
+                Ouvrir cette journée dans le planning
+              </Link>
+            )} />
         )}
       </Box>
 
@@ -192,7 +193,7 @@ function CycleChip({ day, shifts, draft }: { day: CycleDay; shifts: Shift[]; dra
 }
 
 const cell = { px: 6, py: 4, fontSize: 14, lineHeight: '20px', verticalAlign: 'middle', borderBottom: `1px solid ${gray[200]}` } as const;
-const head = { ...cell, py: 3, fontSize: 12, lineHeight: '18px', fontWeight: 500, color: 'grey.600', bgcolor: gray[50], textAlign: 'left' } as const;
+const head = { ...cell, py: 3, fontSize: 12, lineHeight: '18px', fontWeight: 500, color: 'grey.600', bgcolor: gray[50], textAlign: 'left', whiteSpace: 'nowrap' } as const;
 const visuallyHidden = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' } as const;
 
 function ModelsTable({ periods, models, shifts, onView, onRemove }: {
@@ -200,10 +201,10 @@ function ModelsTable({ periods, models, shifts, onView, onRemove }: {
 }) {
   return (
     <Box sx={{ border: 1, borderColor: 'grey.200', borderRadius: '12px', bgcolor: 'background.paper', overflowX: 'auto', boxShadow: '0px 1px 2px rgba(10, 13, 18, 0.05)' }}>
-      <Box component="table" sx={{ width: '100%', minWidth: 860, borderCollapse: 'collapse', '& tbody tr:last-of-type td': { borderBottom: 0 } }}>
+      <Box component="table" sx={{ width: '100%', minWidth: 1100, borderCollapse: 'collapse', '& tbody tr:last-of-type td': { borderBottom: 0 } }}>
         <thead>
           <tr>
-            {['Modèle', 'Cycle', 'Période', 'Statut', 'Affecté par'].map((h) => <Box component="th" key={h} scope="col" sx={head}>{h}</Box>)}
+            {['Modèle', 'Durée du cycle', 'Cycle', 'Jour 1 du cycle', 'Date de début', 'Date de fin', 'Statut', 'Affecté par', 'Mis à jour le'].map((h) => <Box component="th" key={h} scope="col" sx={head}>{h}</Box>)}
             <Box component="th" scope="col" sx={head}><Box component="span" sx={visuallyHidden}>Actions</Box></Box>
           </tr>
         </thead>
@@ -219,10 +220,8 @@ function ModelsTable({ periods, models, shifts, onView, onRemove }: {
             const firstCode = !first || first === REST ? 'Repos' : shifts.find((s) => s.id === first)?.code ?? '—';
             return (
               <tr key={a.id}>
-                <Box component="td" sx={{ ...cell, minWidth: 170 }}>
-                  <Box sx={{ fontWeight: 500, color: 'grey.900' }}>{m.name}</Box>
-                  <Box sx={{ color: 'grey.600' }}>Cycle de {m.cycleDays} jours</Box>
-                </Box>
+                <Box component="td" sx={{ ...cell, minWidth: 170, fontWeight: 500, color: 'grey.900' }}>{m.name}</Box>
+                <Box component="td" sx={{ ...cell, whiteSpace: 'nowrap', color: 'grey.600' }}>{m.cycleDays} jours</Box>
                 <Box component="td" sx={cell}>
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                     {weeks.map((w, i) => (
@@ -232,15 +231,12 @@ function ModelsTable({ periods, models, shifts, onView, onRemove }: {
                     ))}
                   </Box>
                 </Box>
-                <Box component="td" sx={{ ...cell, whiteSpace: 'nowrap' }}>
-                  <Box sx={{ color: 'grey.900' }}>{periodDates(a)}</Box>
-                  <Box sx={{ color: 'grey.600' }}>Jour {a.firstCycleDay} du cycle : {firstCode}</Box>
-                </Box>
+                <Box component="td" sx={{ ...cell, color: 'grey.600' }}>{firstCode}</Box>
+                <Box component="td" sx={{ ...cell, whiteSpace: 'nowrap', color: 'grey.600' }}>{fmtDate(a.startDate, 'DD/MM/YYYY')}</Box>
+                <Box component="td" sx={{ ...cell, whiteSpace: 'nowrap', color: 'grey.600' }}>{a.endDate ? fmtDate(a.endDate, 'DD/MM/YYYY') : '—'}</Box>
                 <Box component="td" sx={cell}><StatusBadge tone={tone}>{label}</StatusBadge></Box>
-                <Box component="td" sx={{ ...cell, whiteSpace: 'nowrap' }}>
-                  <Box sx={{ color: 'grey.900' }}>{a.author ?? 'Samir K. (RH)'}</Box>
-                  <Box sx={{ color: 'grey.600' }}>{st === 'draft' ? 'Créé' : 'Publié'} le {fmtDate(a.assignedOn ?? a.startDate, 'DD/MM/YYYY')}</Box>
-                </Box>
+                <Box component="td" sx={{ ...cell, whiteSpace: 'nowrap', color: 'grey.600' }}>{st === 'draft' ? 'Vous' : a.author ?? 'Samir K. (RH)'}</Box>
+                <Box component="td" sx={{ ...cell, whiteSpace: 'nowrap', color: 'grey.600' }}>{fmtDate(a.assignedOn ?? a.startDate, 'DD/MM/YYYY')}</Box>
                 <Box component="td" sx={{ ...cell, textAlign: 'right', whiteSpace: 'nowrap' }}>
                   <Link component="button" type="button" underline="hover" onClick={() => onView(a)} aria-label={`Voir le modèle ${m.name}`}
                     sx={{ fontSize: 14, fontWeight: 600, color: brand.text }}>Voir</Link>
@@ -260,6 +256,9 @@ function ModelsTable({ periods, models, shifts, onView, onRemove }: {
 
 // ---- Month ----
 
+const line = `1px solid ${gray[200]}`;
+
+/** Ruled month grid like "Mon planning" (Figma 14270:134717): left-aligned dates, 48 px chips with the punch icon, leave bands. */
 function MonthGrid({ month, dayOf, selected, onPick, compact }: {
   month: string; dayOf: (d: string) => ProfileDay; selected: string | null; onPick: (d: string) => void; compact: boolean;
 }) {
@@ -272,109 +271,92 @@ function MonthGrid({ month, dayOf, selected, onPick, compact }: {
 
   return (
     <Box role="group" aria-label={`Planning de ${fmtMonth(month)}`}
-      sx={{ border: 1, borderColor: 'grey.200', borderRadius: '12px', bgcolor: 'background.paper', p: compact ? 1 : '10px', display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: compact ? 0.5 : 1 }}>
-      {weekDays(first).map((d) => (
-        <Typography key={d} aria-hidden sx={{ fontSize: 12, lineHeight: '18px', fontWeight: 500, color: 'grey.600', px: compact ? 0 : 1.5, pb: compact ? 1 : 0, textAlign: compact ? 'center' : 'left' }}>
-          {compact ? dayjs(d).format('dd') : cap(dayjs(d).format('ddd'))}
-        </Typography>
+      sx={{ border: line, borderRadius: '12px', overflow: 'hidden', bgcolor: 'background.paper', display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }}>
+      {weekDays(first).map((d, i) => (
+        <Box key={d} aria-hidden sx={{ height: compact ? 32 : 40, px: compact ? 0.5 : 2, display: 'flex', alignItems: 'center', justifyContent: compact ? 'center' : 'flex-start', borderRight: i < 6 ? line : 0 }}>
+          <Typography sx={{ fontSize: 12, lineHeight: '18px', color: 'grey.600' }}>
+            {compact ? dayjs(d).format('dd') : cap(dayjs(d).format('ddd').replace('.', ''))}
+          </Typography>
+        </Box>
       ))}
-      {cells.map((d) => (own(d)
-        ? <DayCell key={d} day={dayOf(d)} selected={d === selected} onPick={() => onPick(d)} compact={compact} />
-        : <Box key={d} aria-hidden sx={{ minHeight: compact ? 56 : 108, borderRadius: '8px', bgcolor: gray[50], border: 1, borderColor: 'grey.200', p: compact ? 0.5 : 1.5, fontSize: 12, lineHeight: '18px', fontWeight: 600, color: 'grey.400', textAlign: compact ? 'center' : 'left' }}>{dayjs(d).format('D')}</Box>
-      ))}
+      {cells.map((d, i) => (own(d)
+        ? <DayCell key={d} day={dayOf(d)} selected={d === selected} onPick={() => onPick(d)} compact={compact} first={i % 7 === 0} />
+        : (
+          <Box key={d} aria-hidden sx={{ borderTop: line, borderLeft: i % 7 ? line : 0, bgcolor: gray[50], minHeight: compact ? 64 : 94, p: compact ? 1 : 2, display: 'flex', justifyContent: compact ? 'center' : 'flex-start' }}>
+            <DateMark date={d} size={compact ? 20 : 24} font={compact ? 12 : 14} muted />
+          </Box>
+        )))}
     </Box>
   );
 }
 
-function DateMark({ date, size }: { date: string; size: number }) {
+function DateMark({ date, size, font, muted }: { date: string; size: number; font: number; muted?: boolean }) {
   const today = date === TODAY;
   return (
     <Box component="span" sx={{
-      display: 'inline-grid', placeItems: 'center', flexShrink: 0, minWidth: today ? size : 0, height: today ? size : 18, borderRadius: 999,
-      fontSize: 12, lineHeight: '18px', fontWeight: 600, color: today ? 'common.white' : 'grey.900', bgcolor: today ? 'brand.text' : 'transparent',
+      display: 'inline-grid', placeItems: 'center', flexShrink: 0, width: size, height: size, borderRadius: 999,
+      fontSize: font, lineHeight: '18px', fontWeight: today ? 600 : 500,
+      color: today ? 'common.white' : muted ? 'grey.500' : 'grey.700', bgcolor: today ? 'primary.main' : 'transparent',
     }}>
       {dayjs(date).format('D')}
     </Box>
   );
 }
 
-/** Planned day content: shift block(s) with the punch icon, Repos, Congé, Férié, Hors contrat. */
+/** Planned day content: shift chip(s) with the punch status icon, Repos, Férié, Hors contrat. Leave is a band. */
 function DayContent({ day, compact }: { day: ProfileDay; compact: boolean }) {
   const { view } = day;
+  if (view.kind === 'leave') return <LeaveBandPiece absence={view.absence} date={day.date} compact={compact} />;
   if (view.kind === 'shift') {
     const draft = view.entry.status === 'draft';
-    const icon = cellPunchIcon(day);
-    const [Ico, color] = icon ? PUNCH_ICON[icon] : [null, ''];
+    const punch = cellPunchIcon(day) ?? undefined;
     return (
-      <Box sx={{ display: 'flex', flexDirection: compact ? 'row' : 'column', flexWrap: 'wrap', justifyContent: 'center', gap: 0.5, width: '100%' }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: compact ? 0.5 : 1, width: '100%' }}>
         {view.shifts.map((s, i) => (compact
-          ? <ShiftChip key={s.id} size="compact" code={s.code} color={s.color} draft={draft} sx={{ minWidth: 0, px: 1 }} />
-          : (
-            <Box key={s.id} sx={{ position: 'relative' }}>
-              <ShiftChip code={s.code} color={s.color} hours={fmtRange(s)} nextDay={isOvernight(s)} draft={draft} sx={{ borderRadius: '6px', px: 1.5, py: 1, pr: Ico && i === 0 ? 5 : 1.5 }} />
-              {Ico && i === 0 && <Box component={Ico} aria-hidden sx={{ position: 'absolute', top: 6, right: 6, width: 14, height: 14, color }} />}
-            </Box>
-          )))}
+          ? <ShiftChip key={s.id} size="compact" code={s.code} color={s.color} draft={draft} sx={{ width: '100%', height: 24 }} />
+          : <ShiftChip key={s.id} code={s.code} color={s.color} hours={fmtRange(s)} nextDay={isOvernight(s)} draft={draft} punch={i === 0 ? punch : undefined} sx={{ height: 48 }} />))}
       </Box>
     );
   }
-  const st = view.kind === 'leave' ? 'leave' : day.holiday ? 'holiday' : view.kind === 'rest' ? 'rest' : view.kind === 'outOfContract' ? 'outOfContract' : null;
+  const st = day.holiday && view.kind !== 'outOfContract' ? 'holiday' : view.kind === 'rest' ? 'rest' : view.kind === 'outOfContract' ? 'outOfContract' : null;
   if (!st) return null;
-  const sub = view.kind === 'leave' ? view.absence.type : st === 'holiday' ? day.holiday : undefined;
   return compact
-    ? <DayStatusChip status={st} iconOnly compact sx={{ width: 30, minHeight: 22, px: 0, py: 0.25, borderRadius: '6px' }} />
-    : <DayStatusChip status={st} sub={sub} stacked={!!sub} compact={!sub} sx={{ borderRadius: '6px', minHeight: sub ? 46 : 28 }} />;
+    ? <DayStatusChip status={st} iconOnly compact sx={{ width: '100%', minHeight: 24, height: 24, px: 0, py: 0 }} />
+    : <DayStatusChip status={st} sub={st === 'holiday' ? day.holiday : undefined} stacked sx={{ height: 48, alignItems: 'flex-start' }} />;
 }
 
-function DayCell({ day, selected, onPick, compact }: { day: ProfileDay; selected: boolean; onPick: () => void; compact: boolean }) {
+function DayCell({ day, selected, onPick, compact, first }: { day: ProfileDay; selected: boolean; onPick: () => void; compact: boolean; first: boolean }) {
   const icon = cellPunchIcon(day);
-  const line = punchLine(day);
-  const label = `${cap(dayjs(day.date).format('dddd D MMMM'))}${icon ? ` · ${PUNCH_ICON[icon][2]}` : ''}`;
-  const ring = selected
-    ? { border: `2px solid ${brand.focus}`, bgcolor: brandTint, p: compact ? '1px' : '5px' }
-    : { border: `1px solid ${gray[200]}`, bgcolor: 'background.paper', p: compact ? 0.5 : 1.5 };
-  const base = {
-    ...pickable(onPick), 'aria-label': label, 'aria-pressed': selected, 'aria-current': day.date === TODAY ? 'date' as const : undefined,
-  };
-
-  if (compact) {
-    // Phone: a dot under the chip carries the punch status.
-    const dot = icon ? { none: statusColors.error.solid, missing: statusColors.warning.solid, onSite: statusColors.success.solid }[icon] : null;
-    return (
-      <Box {...base} sx={{
-        ...ring, minHeight: 56, borderRadius: '8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.5, cursor: 'pointer', minWidth: 0,
-        '&:focus-visible': { outline: `2px solid ${brand.focus}`, outlineOffset: 1 },
-      }}>
-        <DateMark date={day.date} size={20} />
-        <DayContent day={day} compact />
-        {dot && <Box aria-hidden sx={{ width: 6, height: 6, borderRadius: 999, bgcolor: dot }} />}
-      </Box>
-    );
-  }
-
+  const label = `${cap(dayjs(day.date).format('dddd D MMMM'))}${icon ? ` · ${PUNCH_LABEL[icon]}` : ''}`;
   return (
-    <Box {...base} sx={{
-      ...ring, minHeight: 108, borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0, overflow: 'hidden', cursor: 'pointer',
-      transition: 'border-color 120ms', '&:hover': { borderColor: selected ? brand.focus : gray[300] },
-      '&:focus-visible': { outline: `2px solid ${brand.focus}`, outlineOffset: 1 },
-    }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', minHeight: 22 }}><DateMark date={day.date} size={22} /></Box>
-      <DayContent day={day} compact={false} />
-      {line && <Typography noWrap title={line} sx={{ fontSize: 12, lineHeight: '18px', color: 'grey.600' }}>{line}</Typography>}
+    <Box {...pickable(onPick)} aria-label={label} aria-pressed={selected} aria-current={day.date === TODAY ? 'date' : undefined}
+      sx={{
+        position: 'relative', minWidth: 0, display: 'flex', flexDirection: 'column', cursor: 'pointer',
+        borderTop: line, borderLeft: first ? 0 : line, bgcolor: day.holiday ? gray[100] : 'background.paper',
+        ...(compact ? { minHeight: 64, gap: 1, p: 1 } : { minHeight: 94, gap: 1.5, p: 2 }),
+        // Selected day: 2 px brand frame over the cell lines.
+        '&::after': selected ? { content: '""', position: 'absolute', inset: -1, border: `2px solid ${brand.focus}`, zIndex: 2, pointerEvents: 'none' } : undefined,
+        '&:hover': { filter: 'brightness(0.98)' },
+        '&:focus-visible': { outline: `2px solid ${brand.focus}`, outlineOffset: -2 },
+      }}>
+      <Box sx={{ display: 'flex', justifyContent: compact ? 'center' : 'flex-start' }}><DateMark date={day.date} size={compact ? 20 : 24} font={compact ? 12 : 14} /></Box>
+      <DayContent day={day} compact={compact} />
     </Box>
   );
 }
 
+const PUNCH_LABEL = { none: 'Aucun pointage', missing: 'Pointage manquant', onSite: 'En poste' } as const;
+
 function Legend() {
   return (
-    <Box aria-label="Légende" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 4, rowGap: 2, fontSize: 12, lineHeight: '18px', color: 'grey.600' }}>
-      {Object.values(PUNCH_ICON).map(([Ico, color, label]) => (
-        <Box key={label} sx={{ display: 'inline-flex', alignItems: 'center', gap: 1.5 }}>
-          <Box component={Ico} aria-hidden sx={{ width: 14, height: 14, color }} />{label}
+    <Box component="ul" aria-label="Légende" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 4, rowGap: 2, listStyle: 'none', m: 0, p: 0, fontSize: 12, lineHeight: '18px', fontWeight: 500, color: 'grey.600' }}>
+      {(Object.keys(PUNCH_LABEL) as (keyof typeof PUNCH_LABEL)[]).map((k) => (
+        <Box component="li" key={k} sx={{ display: 'inline-flex', alignItems: 'center', gap: 1.5 }}>
+          <PlanningStatusIcon status={k} decorative />{PUNCH_LABEL[k]}
         </Box>
       ))}
-      <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1.5 }}>
-        <Box aria-hidden sx={{ width: 16, height: 11, borderRadius: '3px', border: `1px dashed ${brand.focus}` }} />Brouillon
+      <Box component="li" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1.5 }}>
+        <Box aria-hidden sx={{ width: 16, height: 12, borderRadius: '3px', border: `1px dashed ${brand.focus}` }} />Brouillon
       </Box>
     </Box>
   );
