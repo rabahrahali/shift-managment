@@ -55,11 +55,7 @@ export default function MyDayChip({ day, size, selected }: Props) {
   if (day.kind === 'none') return null;
   if (day.kind === 'leave') {
     if (size !== 'row') return null;
-    const a = day.absence;
-    return (
-      <AbsenceBand absence={a} selected={selected} sx={{ width: '100%' }}
-        extra={a.from !== a.to ? `${a.daysCounted} j décomptés` : undefined} />
-    );
+    return <AbsenceBand absence={day.absence} selected={selected} sx={{ width: '100%' }} />;
   }
   if (size === 'code') return <IconChip day={day.kind} />;
   return (

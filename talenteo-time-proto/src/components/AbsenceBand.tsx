@@ -1,6 +1,5 @@
 import { Box } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material';
-import type { ReactNode } from 'react';
 import { brand, gray, status } from '../theme';
 import { absenceTone, fmtAbsenceDates } from './absenceStyle';
 import type { Absence } from '../data/types';
@@ -9,8 +8,6 @@ import StatusBadge from './StatusBadge';
 interface Props {
   absence: Absence;
   selected?: boolean;
-  /** Right-hand note, e.g. "3 j décomptés" (Mon planning week). */
-  extra?: ReactNode;
   sx?: SxProps<Theme>;
 }
 
@@ -19,7 +16,7 @@ interface Props {
  * (it wins over the shift). Hatched block with the type and the dates; a pending request adds
  * an "En attente" badge (Figma "Absence band": approved bands are as tall as a shift). Read-only.
  */
-export default function AbsenceBand({ absence: a, selected, extra, sx }: Props) {
+export default function AbsenceBand({ absence: a, selected, sx }: Props) {
   const pending = a.status === 'pending';
   // Approved: the type's colour (leave green, sickness purple…). Pending: warning.
   const c = pending ? status.warning : absenceTone(a.type);
@@ -44,7 +41,6 @@ export default function AbsenceBand({ absence: a, selected, extra, sx }: Props) 
           </Box>
         )}
       </Box>
-      {extra && <Box sx={{ flexShrink: 0, color: gray[700], whiteSpace: 'nowrap' }}>{extra}</Box>}
     </Box>
   );
 }
