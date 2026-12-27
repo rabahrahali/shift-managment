@@ -15,9 +15,9 @@ interface Props { collapsed?: boolean; onToggle?: () => void; onNavigate?: () =>
 const itemSx = (active: boolean, collapsed: boolean) => ({
   width: '100%', justifyContent: collapsed ? 'center' : 'flex-start', gap: 3, px: 3, py: 2,
   borderRadius: '8px', fontSize: 14, fontWeight: 600, textAlign: 'left',
-  color: active ? 'brand.text' : 'grey.700', bgcolor: active ? 'brand.bg' : 'transparent',
+  color: active ? 'brand.fg' : 'grey.700', bgcolor: active ? 'brand.bg' : 'transparent',
   '&:hover': { bgcolor: active ? 'brand.bg' : 'grey.50' },
-  '& svg': { width: 20, height: 20, color: active ? 'brand.text' : 'grey.500', flexShrink: 0 },
+  '& svg': { width: 20, height: 20, color: active ? 'brand.fg' : 'grey.500', flexShrink: 0 },
 });
 
 type Space = 'manager' | 'employee';
@@ -139,7 +139,7 @@ export default function Sidebar({ collapsed = false, onToggle, onNavigate }: Pro
                       const sx = {
                         justifyContent: 'flex-start', px: 3, py: 2, borderRadius: '8px', fontSize: 14, fontWeight: 600,
                         color: 'grey.700', '&:hover': { bgcolor: 'grey.50' },
-                        '&.active': { color: 'brand.text', bgcolor: 'grey.50' },
+                        '&.active': { color: 'brand.fg', bgcolor: 'grey.50' },
                       } as const;
                       return c.to
                         ? <ButtonBase key={c.label} component={NavLink} to={c.to} onClick={onNavigate} sx={sx}>{c.label}</ButtonBase>

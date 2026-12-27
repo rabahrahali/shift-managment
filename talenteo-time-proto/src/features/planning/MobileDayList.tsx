@@ -34,10 +34,10 @@ export default function MobileDayList({ employees, days, idx, onCell, onDay, gro
               // "Schedule day header" · Month: weekday, date (brand circle today); the chosen day is tinted.
               sx={{ flexDirection: 'column', height: 56, py: 1, gap: '2px', bgcolor: on ? brandTint : 'background.paper', '&:not(:last-of-type)': { borderRight: `1px solid ${gray[200]}` } }}
             >
-              <Box sx={{ fontSize: 12, lineHeight: '18px', color: d === TODAY ? 'brand.text' : 'grey.600' }}>{dayjs(d).format('dd')}</Box>
+              <Box sx={{ fontSize: 12, lineHeight: '18px', color: d === TODAY ? 'brand.fg' : 'grey.600' }}>{dayjs(d).format('dd')}</Box>
               <Box sx={{
                 width: 24, height: 24, borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 600,
-                bgcolor: d === TODAY ? 'brand.text' : 'transparent', color: d === TODAY ? 'common.white' : 'grey.700',
+                bgcolor: d === TODAY ? 'brand.solid' : 'transparent', color: d === TODAY ? 'common.white' : 'grey.700',
               }}>{dayjs(d).format('D')}</Box>
             </ButtonBase>
           );

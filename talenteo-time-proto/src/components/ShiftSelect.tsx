@@ -51,7 +51,7 @@ export default function ShiftSelect({ shifts, value, onChange, open, onOpenChang
           ref={setAnchor}
           sx={{
             display: 'flex', alignItems: 'center', height: 40, borderRadius: '8px', overflow: 'hidden',
-            border: 1, borderColor: highlight ? brand.focus : 'grey.300', bgcolor: disabled ? 'grey.50' : 'background.paper',
+            border: 1, borderColor: disabled ? 'grey.300' : brand.focus, bgcolor: disabled ? 'grey.50' : 'background.paper',
             boxShadow: shadows.xs, transition: 'border-color 150ms',
             '&:has(.Mui-focusVisible)': { borderColor: brand.focus },
             ...pulse,

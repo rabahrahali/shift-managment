@@ -188,7 +188,7 @@ export default function CellPanel({ employee, date, idx, onClose, hideEmployee, 
         {draft && prev && (
           <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, mt: 2 }}>
             <Typography variant="caption" color="text.secondary">Publié : {prevLabel}</Typography>
-            <Link component="button" type="button" underline="hover" onClick={() => apply(prev as DayValue)} sx={{ fontSize: 12, fontWeight: 600, color: 'brand.text' }}>Rétablir</Link>
+            <Link component="button" type="button" underline="hover" onClick={() => apply(prev as DayValue)} sx={{ fontSize: 12, fontWeight: 600, color: 'brand.fg' }}>Rétablir</Link>
           </Box>
         )}
       </PanelSection>

@@ -147,7 +147,7 @@ export default function ProfilePlanning({ employee }: { employee: Employee }) {
           <CellPanel key={selected} employee={employee} date={selected} idx={idx} hideEmployee onClose={() => setSelected(null)}
             after={(
               <Link component="button" type="button" underline="hover" onClick={() => openInPlanning(selected)}
-                sx={{ display: 'block', mt: 5, fontSize: 14, fontWeight: 600, color: 'brand.text' }}>
+                sx={{ display: 'block', mt: 5, fontSize: 14, fontWeight: 600, color: 'brand.fg' }}>
                 Ouvrir cette journée dans le planning
               </Link>
             )} />
@@ -296,7 +296,7 @@ function DateMark({ date, size, font, muted }: { date: string; size: number; fon
     <Box component="span" sx={{
       display: 'inline-grid', placeItems: 'center', flexShrink: 0, width: size, height: size, borderRadius: 999,
       fontSize: font, lineHeight: '18px', fontWeight: today ? 600 : 500,
-      color: today ? 'common.white' : muted ? 'grey.500' : 'grey.700', bgcolor: today ? 'primary.main' : 'transparent',
+      color: today ? 'common.white' : muted ? 'grey.500' : 'grey.700', bgcolor: today ? 'brand.solid' : 'transparent',
     }}>
       {dayjs(date).format('D')}
     </Box>

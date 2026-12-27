@@ -79,10 +79,10 @@ export default function MonthGrid({ employees, days, idx, onCell, onPaint, onDay
                       borderBottom: th.borderBottom,
                       '&:hover': { bgcolor: brandTint }, '&:focus-visible': { outline: `2px solid ${brand.focus}`, outlineOffset: -2 },
                     }}>
-                    <Box sx={{ color: today ? 'brand.text' : 'grey.600', fontWeight: 400, lineHeight: '18px' }}>{dayjs(d).format('dd')}</Box>
+                    <Box sx={{ color: today ? 'brand.fg' : 'grey.600', fontWeight: 400, lineHeight: '18px' }}>{dayjs(d).format('dd')}</Box>
                     <Box sx={{
                       mx: 'auto', mt: '2px', width: 24, height: 24, borderRadius: '50%', display: 'grid', placeItems: 'center',
-                      fontWeight: 600, color: today ? 'common.white' : 'grey.700', bgcolor: today ? 'brand.text' : 'transparent', lineHeight: '18px',
+                      fontWeight: 600, color: today ? 'common.white' : 'grey.700', bgcolor: today ? 'brand.solid' : 'transparent', lineHeight: '18px',
                     }}>
                       {dayjs(d).format('DD')}
                     </Box>

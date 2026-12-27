@@ -12,7 +12,8 @@ type Tone = { bg: string; text: string; border: string; solid: string };
 export type ShiftColorKey =
   | 'green' | 'yellow' | 'orange' | 'blueLight' | 'blue' | 'indigo' | 'fuchsia' | 'pink';
 type StatusKey = 'success' | 'warning' | 'error' | 'blueLight' | 'purple' | 'grayBlue';
-type BrandKey = 'main' | 'hover' | 'text' | 'focus' | 'bg' | 'border';
+/** fg: brand text on neutral surfaces (dark: gray 300, as in the design) · solid: filled marks (today) · crumb: current breadcrumb. */
+type BrandKey = 'main' | 'hover' | 'text' | 'focus' | 'bg' | 'border' | 'fg' | 'solid' | 'crumb';
 
 interface Tokens {
   gray: Scale;
@@ -35,7 +36,7 @@ const lightTokens: Tokens = {
   gray: { 50: '#FAFAFA', 100: '#F5F5F5', 200: '#E9EAEB', 300: '#D5D7DA', 400: '#A4A7AE', 500: '#717680', 600: '#535862', 700: '#414651', 800: '#252B37', 900: '#181D27' },
   surface: '#FFFFFF',
   page: '#FFFFFF',
-  brand: { main: '#4100DC', hover: '#3500B5', text: '#4015C1', focus: '#4602F2', bg: '#F4F0FF', border: '#D6CCFF' },
+  brand: { main: '#4100DC', hover: '#3500B5', text: '#4015C1', focus: '#4602F2', bg: '#F4F0FF', border: '#D6CCFF', fg: '#4015C1', solid: '#4015C1', crumb: '#431EAE' },
   status: {
     success: { bg: '#ECFDF3', text: '#067647', border: '#ABEFC6', solid: '#17B26A' },
     warning: { bg: '#FFFAEB', text: '#B54708', border: '#FEDF89', solid: '#F79009' },
@@ -63,7 +64,7 @@ const darkTokens: Tokens = {
   gray: { 50: '#1A1D24', 100: '#20242C', 200: '#2C303A', 300: '#373A41', 400: '#61656C', 500: '#85888E', 600: '#94979C', 700: '#CECFD2', 800: '#ECECED', 900: '#F7F7F7' },
   surface: '#13161B',
   page: '#0C0E12',
-  brand: { main: '#4F12E8', hover: '#5F2BF0', text: '#B9A6FF', focus: '#8B6CFF', bg: '#221A45', border: '#3E2D8F' },
+  brand: { main: '#4F12E8', hover: '#5F2BF0', text: '#B9A6FF', focus: '#8B6CFF', bg: '#221A45', border: '#3E2D8F', fg: '#CECFD2', solid: '#4015C1', crumb: '#FFFFFF' },
   status: {
     success: { bg: '#0A2A1C', text: '#47CD89', border: '#085D3A', solid: '#17B26A' },
     warning: { bg: '#33200A', text: '#FDB022', border: '#93370D', solid: '#F79009' },

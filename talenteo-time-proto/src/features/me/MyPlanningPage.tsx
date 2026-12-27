@@ -266,7 +266,7 @@ function DateBadge({ date, size, font, muted }: { date: string; size: number; fo
     <Box sx={{
       width: size, height: size, borderRadius: '50%', display: 'grid', placeItems: 'center', flexShrink: 0,
       fontSize: font, lineHeight: '18px', fontWeight: today || font === 12 ? 600 : 500,
-      color: today ? 'common.white' : muted ? 'grey.500' : 'grey.700', bgcolor: today ? 'primary.main' : 'transparent',
+      color: today ? 'common.white' : muted ? 'grey.500' : 'grey.700', bgcolor: today ? 'brand.solid' : 'transparent',
     }}>
       {dayjs(date).format('D')}
     </Box>
@@ -284,7 +284,7 @@ function WeekAgenda({ days, dayOf, selected, onSelect }: CalendarProps & { days:
         <Box key={d} {...pickable(d, onSelect)} aria-label={fmtLongDate(d)} aria-pressed={d === selected} aria-current={d === TODAY ? 'date' : undefined}
           sx={{ ...cellSx, display: 'flex', minHeight: 64, bgcolor: dayBg(d), borderBottom: i < 6 ? line : 0 }}>
           <Box sx={{ width: 56, flexShrink: 0, borderRight: line, bgcolor: leaveSelected ? brandTint : 'transparent', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 0.5, px: 0.5, py: 1 }}>
-            <Typography sx={{ fontSize: 12, lineHeight: '18px', color: d === TODAY ? 'brand.text' : 'grey.600' }}>{dayjs(d).format('dd')}</Typography>
+            <Typography sx={{ fontSize: 12, lineHeight: '18px', color: d === TODAY ? 'brand.fg' : 'grey.600' }}>{dayjs(d).format('dd')}</Typography>
             <DateBadge date={d} size={24} font={12} />
           </Box>
           <Box sx={{ flex: 1, minWidth: 0, px: 1, py: 1.5, display: 'flex', alignItems: 'center' }}>

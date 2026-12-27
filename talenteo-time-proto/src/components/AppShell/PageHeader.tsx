@@ -37,7 +37,7 @@ export default function PageHeader({ title, crumbs, actions, hideTitle }: Props)
             {c.to && !last ? (
               <Link component={RouterLink} to={c.to} underline="none" sx={{ px: 2, py: 1, borderRadius: '6px', fontSize: 14, lineHeight: '20px', fontWeight: 600, color: 'grey.600', '&:hover': { bgcolor: 'grey.50', color: 'grey.700' } }}>{c.label}</Link>
             ) : (
-              <Typography sx={{ px: 2, py: 1, fontSize: 14, lineHeight: '20px', fontWeight: 600, color: last ? 'brand.text' : 'grey.600' }}>{c.label}</Typography>
+              <Typography sx={{ px: 2, py: 1, fontSize: 14, lineHeight: '20px', fontWeight: 600, color: last ? 'brand.crumb' : 'grey.600' }}>{c.label}</Typography>
             )}
             {!last && <Box component={ChevronRight} sx={{ width: 16, height: 16, color: 'grey.300' }} />}
           </Box>

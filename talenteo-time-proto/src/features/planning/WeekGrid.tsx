@@ -76,16 +76,16 @@ export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay,
                       bgcolor: colBg(d), '&:hover': { bgcolor: brandTint },
                     }}>
                     {/* "Dim 15 nov.": weekday and month regular, the date number semibold (in a brand circle today). */}
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, height: 24, fontWeight: 400, color: today ? 'brand.text' : 'grey.600', whiteSpace: 'nowrap' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, height: 24, fontWeight: 400, color: today ? 'brand.fg' : 'grey.600', whiteSpace: 'nowrap' }}>
                       <span>{fmtWeekday(d)}</span>
                       <Box component="span" sx={{
                         fontWeight: 600, ...(today
-                          ? { minWidth: 24, height: 24, px: '6px', borderRadius: '999px', bgcolor: 'brand.text', color: '#fff', display: 'grid', placeItems: 'center' }
+                          ? { minWidth: 24, height: 24, px: '6px', borderRadius: '999px', bgcolor: 'brand.solid', color: '#fff', display: 'grid', placeItems: 'center' }
                           : { color: 'grey.700' }),
                       }}>{dayjs(d).format('D')}</Box>
                       <span>{fmtMonthShort(d)}</span>
                     </Box>
-                    {note && <Box sx={{ fontWeight: 400, color: today ? 'brand.text' : 'grey.600', overflow: 'hidden', textOverflow: 'ellipsis' }}>{note}</Box>}
+                    {note && <Box sx={{ fontWeight: 400, color: today ? 'brand.fg' : 'grey.600', overflow: 'hidden', textOverflow: 'ellipsis' }}>{note}</Box>}
                   </Box>
                 );
               })}

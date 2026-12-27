@@ -23,7 +23,7 @@ export function PanelAction({ icon, children, onClick, label }: { icon?: ReactNo
     <ButtonBase onClick={onClick} aria-label={label}
       sx={{
         display: 'inline-flex', alignItems: 'center', gap: 1.5, borderRadius: '6px', px: 0.5, mx: -0.5,
-        fontSize: 14, lineHeight: '20px', fontWeight: 600, color: 'brand.text', fontFamily: 'inherit',
+        fontSize: 14, lineHeight: '20px', fontWeight: 600, color: 'brand.fg', fontFamily: 'inherit',
         '& svg': { width: 20, height: 20 }, '&:hover': { textDecoration: 'underline' },
         '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'brand.focus', outlineOffset: 2 },
       }}>
