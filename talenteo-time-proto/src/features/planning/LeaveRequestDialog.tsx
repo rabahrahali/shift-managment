@@ -76,7 +76,7 @@ export default function LeaveRequestDialog({ open, employee, date, defaultType, 
       PaperProps={{
         sx: isMobile
           ? { width: 'calc(100vw - 32px)', maxWidth: 'none', m: '16px auto', borderRadius: '16px', verticalAlign: 'top' }
-          : { width: 534, maxWidth: 'calc(100vw - 64px)', maxHeight: 'calc(100dvh - 64px)', m: 0, borderRadius: '16px', display: 'flex', flexDirection: 'column' },
+          : { width: 640, maxWidth: 'calc(100vw - 64px)', maxHeight: 'calc(100dvh - 64px)', m: 0, borderRadius: '16px', display: 'flex', flexDirection: 'column' },
       }}>
       <Box sx={{ px: pad, pt: pad, flexShrink: 0, position: 'relative', display: 'flex', flexDirection: isMobile ? 'column' : 'row', alignItems: isMobile ? 'flex-start' : 'center', gap: 4 }}>
         <Box aria-hidden sx={{ width: 48, height: 48, flexShrink: 0, borderRadius: '10px', bgcolor: brandTint, color: brand.focus, display: 'grid', placeItems: 'center', '& svg': { width: 24, height: 24 } }}>
@@ -99,12 +99,12 @@ export default function LeaveRequestDialog({ open, employee, date, defaultType, 
         </TextField>
         <Box sx={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? 4 : 3 }}>
           <TextField type="date" label="Date de début" required value={f.from} onChange={(e) => set({ from: e.target.value })} error={!!errors.from} helperText={errors.from} InputLabelProps={{ shrink: true }} fullWidth />
-          <TextField type="date" label="Date de fin" required value={f.to} onChange={(e) => set({ to: e.target.value })} error={!!errors.to} helperText={errors.to} InputLabelProps={{ shrink: true }} fullWidth />
+          <TextField type="date" label="Date de fin" value={f.to} onChange={(e) => set({ to: e.target.value })} error={!!errors.to} helperText={errors.to} InputLabelProps={{ shrink: true }} fullWidth />
         </Box>
         <TextField type="date" label="Date de retour" value={f.back} onChange={(e) => set({ back: e.target.value })} InputLabelProps={{ shrink: true }} fullWidth />
         <TextField label="Solde consommé" value={consumed} fullWidth
           InputProps={{ readOnly: true, startAdornment: <Box component={Coins01} aria-hidden sx={{ width: 20, height: 20, color: 'grey.500', mr: 2, flexShrink: 0 }} /> }}
-          helperText={COUNTED.has(f.type) ? `${counted} jour${counted > 1 ? 's' : ''} ouvré${counted > 1 ? 's' : ''} décompté${counted > 1 ? 's' : ''} du solde.` : 'Ce type ne décompte pas le solde de congés.'} />
+          helperText={COUNTED.has(f.type) ? `${counted} jour${counted > 1 ? 's' : ''} ouvré${counted > 1 ? 's' : ''} décompté${counted > 1 ? 's' : ''} du solde.` : undefined} />
         <TextField label="Description" multiline minRows={4} value={f.note} onChange={(e) => set({ note: e.target.value })} fullWidth />
 
         <Box>

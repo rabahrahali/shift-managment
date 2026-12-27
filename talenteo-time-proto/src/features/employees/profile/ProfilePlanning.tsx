@@ -146,8 +146,8 @@ export default function ProfilePlanning({ employee }: { employee: Employee }) {
         {selected && (
           <CellPanel key={selected} employee={employee} date={selected} idx={idx} hideEmployee onClose={() => setSelected(null)}
             after={(
-              <Link component="button" type="button" underline="hover" onClick={() => openInPlanning(selected)}
-                sx={{ display: 'block', mt: 5, fontSize: 14, fontWeight: 600, color: 'brand.fg' }}>
+              <Link component="button" type="button" underline="always" onClick={() => openInPlanning(selected)}
+                sx={{ display: 'block', mt: 6, textUnderlineOffset: 3, fontSize: 14, fontWeight: 600, color: 'brand.fg' }}>
                 Ouvrir cette journée dans le planning
               </Link>
             )} />

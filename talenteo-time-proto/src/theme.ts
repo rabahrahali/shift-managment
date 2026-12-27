@@ -228,6 +228,9 @@ export const theme = createTheme({
           '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: brand.focus, borderWidth: 1 },
           '&.Mui-focused': { boxShadow: focusRing },
           '&.Mui-error .MuiOutlinedInput-notchedOutline': { borderColor: status.error.text },
+          // Disabled (Untitled input): grey field, same border, the label stays as is.
+          '&.Mui-disabled': { backgroundColor: gray[50] },
+          '&.Mui-disabled .MuiOutlinedInput-notchedOutline': { borderColor: gray[300] },
         },
         input: {
           padding: '10px 14px',
@@ -252,7 +255,7 @@ export const theme = createTheme({
     },
     MuiFormLabel: {
       styleOverrides: {
-        root: { fontSize: 14, fontWeight: 500, color: gray[700], '&.Mui-focused': { color: gray[700] } },
+        root: { fontSize: 14, fontWeight: 500, color: gray[700], '&.Mui-focused, &.Mui-disabled': { color: gray[700] } },
         // Required mark: brand colour, as in the Untitled input label.
         asterisk: { color: brand.text, '&.Mui-error': { color: brand.text } },
       },
