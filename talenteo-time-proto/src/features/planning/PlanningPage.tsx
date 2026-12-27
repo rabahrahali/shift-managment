@@ -135,9 +135,9 @@ export default function PlanningPage() {
     ? (
       <>
         {view === 'month'
-          ? <MobileMonth groups={groups} employees={pageEmployees} days={days} idx={idx} onDay={onDay} onCell={onMobileCell} />
+          ? <MobileMonth groups={groups} employees={pageEmployees} days={days} idx={idx} onDay={onDay} onCell={onMobileCell} footer={pagination} />
           : <MobileDayList groups={groups} employees={pageEmployees} days={days} idx={idx} onDay={onDay} onCell={onMobileCell} />}
-        {pagination && <Box sx={{ mt: 4, border: 1, borderColor: 'grey.200', borderRadius: '12px', overflow: 'hidden', bgcolor: 'background.paper', '& > *': { borderTop: 0 } }}>{pagination}</Box>}
+        {pagination && view !== 'month' && <Box sx={{ mt: 4, border: 1, borderColor: 'grey.200', borderRadius: '12px', overflow: 'hidden', bgcolor: 'background.paper', '& > *': { borderTop: 0 } }}>{pagination}</Box>}
       </>
     )
     : (view === 'month'

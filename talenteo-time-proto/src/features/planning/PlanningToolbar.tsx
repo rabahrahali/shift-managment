@@ -123,19 +123,20 @@ export default function PlanningToolbar({ employees, withoutPlanning, shiftSelec
       {viewList}
     </>
   );
-  const today = <Button variant="outlined" onClick={goToday} sx={{ flexShrink: 0, ...(isMobile && { height: 36, px: 3 }) }}>Aujourd’hui</Button>;
+  const narrow = '@media (max-width: 359px)';
+  const today = <Button variant="outlined" onClick={goToday} sx={{ flexShrink: 0, ...(isMobile && { height: 36, px: 3, [narrow]: { px: 2 } }) }}>Aujourd’hui</Button>;
 
-  // Mobile "Navigation" row: "Novembre 2026 ▾" (Choix de la vue: Semaine · Mois), ‹ ›, Aujourd’hui.
+  // Mobile "Navigation" row (tightened under 360 px so it fits a 320 px phone): "Novembre 2026 ▾" (Choix de la vue: Semaine · Mois), ‹ ›, Aujourd’hui.
   const tertiary = { height: 36, borderRadius: '8px', color: 'grey.600', '&:hover': { bgcolor: 'grey.50' } } as const;
   const mobileNav = (
     <Box sx={{ display: 'flex', alignItems: 'center' }}>
       <Button onClick={(e) => setViewAnchor(e.currentTarget)} aria-haspopup="menu" aria-label={`Choix de la vue : ${view === 'month' ? 'Mois' : 'Semaine'}`}
-        endIcon={<ChevronDown />} sx={{ ...tertiary, px: 3, fontSize: 15, fontWeight: 600, textTransform: 'none', '& .MuiButton-endIcon': { ml: 1 } }}>
+        endIcon={<ChevronDown />} sx={{ ...tertiary, px: 3, fontSize: 15, fontWeight: 600, textTransform: 'none', whiteSpace: 'nowrap', flexShrink: 0, [narrow]: { px: 1.5, fontSize: 14 }, '& .MuiButton-endIcon': { ml: 1 } }}>
         {fmtMonth(view === 'month' ? month : mobileDay)}
       </Button>
       <Box sx={{ flex: 1, minWidth: 4 }} />
-      <IconButton aria-label={view === 'month' ? 'Mois précédent' : 'Semaine précédente'} onClick={() => step(-1)} sx={{ ...tertiary, width: 36 }}><ChevronLeft width={20} height={20} /></IconButton>
-      <IconButton aria-label={view === 'month' ? 'Mois suivant' : 'Semaine suivante'} onClick={() => step(1)} sx={{ ...tertiary, width: 36 }}><ChevronRight width={20} height={20} /></IconButton>
+      <IconButton aria-label={view === 'month' ? 'Mois précédent' : 'Semaine précédente'} onClick={() => step(-1)} sx={{ ...tertiary, width: 36, [narrow]: { width: 32 } }}><ChevronLeft width={20} height={20} /></IconButton>
+      <IconButton aria-label={view === 'month' ? 'Mois suivant' : 'Semaine suivante'} onClick={() => step(1)} sx={{ ...tertiary, width: 36, [narrow]: { width: 32 } }}><ChevronRight width={20} height={20} /></IconButton>
       {today}
     </Box>
   );

@@ -1,7 +1,8 @@
 import { Box, ButtonBase, Typography } from '@mui/material';
 import dayjs from 'dayjs';
 import HeadcountTile from '../../components/HeadcountTile';
-import { brand, brandTint, gray, status } from '../../theme';
+import type { ReactNode } from 'react';
+import { brandTint, gray, status } from '../../theme';
 import { HOLIDAYS, TODAY, isWeekend } from '../../domain/time';
 import { cellView, dayAlerts, restAlert } from '../../domain/planning';
 import type { CellView, PlanningIndex } from '../../domain/planning';
@@ -18,6 +19,8 @@ interface Props {
   onCell: (emp: Employee, date: string, view: CellView) => void;
   onDay: (date: string) => void;
   groups?: EmployeeGroup[];
+  /** Pagination, at the bottom of the employee card (under the legend). */
+  footer?: ReactNode;
 }
 
 const dots = [
@@ -27,10 +30,10 @@ const dots = [
 ] as const;
 type DotKey = (typeof dots)[number]['key'];
 
-const Dot = ({ color }: { color: string }) => <Box component="span" sx={{ width: 5, height: 5, borderRadius: '50%', bgcolor: color, display: 'inline-block' }} />;
+const Dot = ({ color }: { color: string }) => <Box component="span" sx={{ width: 4, height: 4, borderRadius: '50%', bgcolor: color, display: 'inline-block' }} />;
 
 /** Mobile month: a calendar with status dots, then the chosen day's employees and alerts. Tap the chosen day again for its panel. */
-export default function MobileMonth({ employees, days, idx, onCell, onDay, groups }: Props) {
+export default function MobileMonth({ employees, days, idx, onCell, onDay, groups, footer }: Props) {
   const { mobileDay, set } = usePlanningUi();
   const day = days.includes(mobileDay) ? mobileDay : days.includes(TODAY) ? TODAY : days[0];
   const lead = dayjs(days[0]).day(); // weeks start on Sunday
@@ -55,11 +58,12 @@ export default function MobileMonth({ employees, days, idx, onCell, onDay, group
   return (
     <>
       <Box sx={{ border: 1, borderColor: 'grey.200', borderRadius: '12px', overflow: 'hidden', bgcolor: 'background.paper' }}>
-        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', borderBottom: 1, borderColor: 'grey.200' }}>
-          {weekdays.map((w) => <Box key={w} sx={{ py: 1.5, textAlign: 'center', fontSize: 12, color: 'grey.500' }}>{w}</Box>)}
+        {/* Figma "Month grid" (9411:95365): 30 px weekday row, 48 px cells ruled top/right, date 24 px, 4 px dots. */}
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', height: 30, pt: 2 }}>
+          {weekdays.map((w) => <Box key={w} sx={{ textAlign: 'center', fontSize: 12, lineHeight: '18px', color: 'grey.500' }}>{w}</Box>)}
         </Box>
         <Box role="grid" aria-label="Jours du mois" sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)' }}>
-          {Array.from({ length: lead }, (_, i) => <Box key={`b${i}`} sx={{ borderRight: 1, borderBottom: 1, borderColor: 'grey.100' }} />)}
+          {Array.from({ length: lead }, (_, i) => <Box key={`b${i}`} sx={{ borderRight: 1, borderTop: 1, borderColor: 'grey.200' }} />)}
           {days.map((d, i) => {
             const on = d === day;
             const f = flags(d);
@@ -70,16 +74,16 @@ export default function MobileMonth({ employees, days, idx, onCell, onDay, group
                 aria-label={`${dayjs(d).format('dddd D MMMM')}${HOLIDAYS[d] ? `, ${HOLIDAYS[d]}` : ''}${f.length ? ` : ${f.map((k) => dots.find((x) => x.key === k)!.label.toLowerCase()).join(', ')}` : ''}`}
                 onClick={() => (on ? onDay(d) : set({ mobileDay: d }))}
                 sx={{
-                  flexDirection: 'column', gap: 1, height: 48, borderRight: col < 6 ? `1px solid ${gray[100]}` : 0, borderBottom: `1px solid ${gray[100]}`,
+                  flexDirection: 'column', justifyContent: 'center', gap: '3px', height: 48, pt: 1, pb: 1.5,
+                  borderRight: col < 6 ? `1px solid ${gray[200]}` : 0, borderTop: `1px solid ${gray[200]}`,
                   bgcolor: on ? brandTint : isWeekend(d) || HOLIDAYS[d] ? gray[50] : 'transparent',
-                  boxShadow: on ? `inset 0 -2px 0 ${brand.focus}` : 'none',
                 }}
               >
                 <Box sx={{
                   width: 24, height: 24, borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 600,
-                  bgcolor: d === TODAY ? 'primary.main' : 'transparent', color: d === TODAY ? 'common.white' : 'grey.700',
+                  bgcolor: d === TODAY ? 'brand.solid' : 'transparent', color: d === TODAY ? 'common.white' : 'grey.700',
                 }}>{dayjs(d).format('D')}</Box>
-                <Box sx={{ display: 'flex', gap: '3px', height: 5 }}>
+                <Box sx={{ display: 'flex', gap: '2px', height: 4 }}>
                   {f.map((k) => <Dot key={k} color={dots.find((x) => x.key === k)!.color} />)}
                 </Box>
               </ButtonBase>
@@ -99,7 +103,7 @@ export default function MobileMonth({ employees, days, idx, onCell, onDay, group
         <HeadcountTile label="Absents" value={absent} variant="success" />
         <HeadcountTile label="Non planifiés" value={unplanned} variant="warning" />
       </Box>
-      <DayEmployeeList groups={groups} employees={employees} day={day} idx={idx} onCell={onCell} />
+      <DayEmployeeList groups={groups} employees={employees} day={day} idx={idx} onCell={onCell} header footer={footer} />
 
       {alerts.length > 0 && (
         <>
