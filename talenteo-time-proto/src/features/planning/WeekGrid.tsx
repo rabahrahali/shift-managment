@@ -15,6 +15,7 @@ import Legend from './Legend';
 import { usePlanningUi } from './usePlanningUi';
 import GroupHeader from './GroupHeader';
 import type { EmployeeGroup } from './grouping';
+import { spanFill } from './columnFill';
 
 interface Props {
   employees: Employee[];
@@ -120,7 +121,7 @@ export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay,
                               onMouseDown={() => { if (canPaint) { painting.current = true; onPaint(emp, date, view); } }}
                               onMouseEnter={() => { if (canPaint && painting.current) onPaint(emp, date, view); }}
                               onClick={() => !paintId && onCell(emp, date, view)}
-                              sx={{ px: 1, py: 1.5, verticalAlign: 'top', borderLeft: `1px solid ${gray[200]}`, cursor: paintId ? (canPaint ? 'copy' : 'not-allowed') : 'pointer', bgcolor: colBg(date), '&:focus-visible': { outline: `2px solid ${brand.focus}`, outlineOffset: -2 } }}
+                              sx={{ px: 1, py: 1.5, verticalAlign: 'top', borderLeft: `1px solid ${gray[200]}`, cursor: paintId ? (canPaint ? 'copy' : 'not-allowed') : 'pointer', ...spanFill(days, colBg, date, span), '&:focus-visible': { outline: `2px solid ${brand.focus}`, outlineOffset: -2 } }}
                             >
                               <GridCell view={view} selected={selected} conflict={!!restAlert(idx, emp, date)}
                                 punch={view.kind === 'shift' ? punchMark(emp, date, view.shifts, manual[`${emp.id}_${date}`]) : undefined} />

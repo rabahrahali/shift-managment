@@ -13,6 +13,7 @@ import Legend from './Legend';
 import { usePlanningUi } from './usePlanningUi';
 import GroupHeader from './GroupHeader';
 import type { EmployeeGroup } from './grouping';
+import { spanFill } from './columnFill';
 
 interface Props {
   employees: Employee[];
@@ -126,7 +127,7 @@ export default function MonthGrid({ employees, days, idx, onCell, onPaint, onDay
                         sx={{
                           // "Schedule cell · month": the chip sits at the top (16 px), 2 px from the sides.
                           pt: '16px', px: '2px', pb: '2px', height: 90, verticalAlign: 'top', borderLeft: `1px solid ${gray[200]}`,
-                          bgcolor: colBg(date), ...(out && { background: hatch }),
+                          ...spanFill(days, colBg, date, span), ...(out && { background: hatch }),
                           cursor: paintId ? (canPaint ? 'copy' : 'not-allowed') : 'pointer',
                           '&:hover > *': { filter: 'brightness(0.96)' }, '&:focus-visible': { outline: `2px solid ${brand.focus}`, outlineOffset: -2 },
                           ...(selected && out && { outline: `2px solid ${brand.focus}`, outlineOffset: -2 }),
