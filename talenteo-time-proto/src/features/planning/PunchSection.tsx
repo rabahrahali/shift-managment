@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Box, Button, Divider, IconButton, TextField, Typography } from '@mui/material';
 import {
-  AlertCircle, ArrowCircleBrokenLeft, ArrowCircleBrokenRight, CalendarCheck01, Clock, ClockCheck, Edit05, Fingerprint04,
+  AlertCircle, ArrowCircleBrokenLeft, ArrowCircleBrokenRight, ClockCheck, Edit05, Fingerprint04,
   FlipBackward, Loading01, MarkerPin02, MessagePlusSquare, PauseCircle, Plus, RefreshCcw01, Trash01,
 } from '@untitled-ui/icons-react';
 import StatusBadge from '../../components/StatusBadge';
@@ -21,7 +21,7 @@ const PUNCH_STATUS: Record<PunchStatus, [BadgeTone, string]> = {
   early: ['warning', 'Départ anticipé'],
   autoOut: ['orange', 'Pointage de sortie automatique'],
   missing: ['warning', 'Pointage manquant'],
-  none: ['error', 'Aucun pointage'],
+  none: ['grayBlue', 'Aucun pointage'],
 };
 
 /** "Statut  [badge]" — first row of the punches, also used alone on rest days, holidays and leave. */
@@ -31,16 +31,19 @@ export const StatusRow = ({ tone, label }: { tone: BadgeTone; label: string }) =
 
 /** Warning card "Aucun pointage enregistré". */
 const NoPunchAlert = ({ firstName }: { firstName: string }) => (
-  <Box role="status" sx={{ border: `1px solid ${statusColors.warning.border}`, bgcolor: statusColors.warning.bg, borderRadius: '12px', p: 4 }}>
+  <Box role="status" sx={{ display: 'flex', alignItems: 'flex-start', gap: 4, border: `1px solid ${statusColors.warning.border}`, bgcolor: statusColors.warning.bg, borderRadius: '12px', p: 4 }}>
+    {/* Untitled "Featured icon outline" (20 px icon with two faint rings at 27 and 35 px). */}
     <Box aria-hidden sx={{
-      width: 32, height: 32, display: 'grid', placeItems: 'center', borderRadius: 999, color: statusColors.warning.text, mb: 3,
-      boxShadow: `0 0 0 4px color-mix(in srgb, ${statusColors.warning.solid} 18%, transparent), 0 0 0 8px color-mix(in srgb, ${statusColors.warning.solid} 8%, transparent)`,
+      width: 20, height: 20, flexShrink: 0, display: 'grid', placeItems: 'center', borderRadius: 999, color: statusColors.warning.solid,
+      boxShadow: `0 0 0 3.5px color-mix(in srgb, ${statusColors.warning.solid} 30%, transparent), 0 0 0 7.5px color-mix(in srgb, ${statusColors.warning.solid} 10%, transparent)`,
       '& svg': { width: 20, height: 20 },
     }}><AlertCircle /></Box>
-    <Typography variant="subtitle2" sx={{ color: 'grey.900' }}>Aucun pointage enregistré</Typography>
-    <Typography variant="body2" sx={{ color: 'grey.700', mt: 0.5 }}>
-      {firstName} n’a ni arrivée ni départ enregistrés. Déclarez une absence ou un congé si nécessaire.
-    </Typography>
+    <Box sx={{ minWidth: 0 }}>
+      <Typography variant="subtitle2" sx={{ color: 'grey.900' }}>Aucun pointage enregistré</Typography>
+      <Typography variant="body2" sx={{ color: 'grey.700', mt: 1 }}>
+        {firstName} n’a ni arrivée ni départ enregistrés. Déclarez une absence ou un congé si nécessaire.
+      </Typography>
+    </Box>
   </Box>
 );
 
@@ -90,7 +93,7 @@ export default function PunchSection({ punches: p, site, firstName, onAdd, badge
         <InfoRow icon={<ArrowCircleBrokenLeft />} iconColor={statusColors.error.text} label={p.multi ? 'Dernier départ' : 'Départ'}
           value={p.out === undefined ? '—' : fmtPunch(p.out)}>
           {p.out !== undefined && (p.autoOut
-            ? <InfoDetails items={[[<Clock key="i" />, 'Automatique'], [<CalendarCheck01 key="s" />, 'Fin de l’horaire prévu']]} />
+            ? <InfoDetails items={[[<Fingerprint04 key="i" />, 'Automatique'], [<MarkerPin02 key="s" />, 'Fin de l’horaire prévu']]} />
             : <InfoDetails items={source(p.manualOut)} />)}
           {p.out !== undefined && outComment && <InfoComment>{outComment}</InfoComment>}
         </InfoRow>

@@ -124,9 +124,9 @@ export default function CellPanel({ employee, date, idx, until, onClose }: Props
 
   // Days without a shift: a status row and a note, no punch expected.
   const quietDay: [BadgeTone, string, string] | null =
-    view.kind === 'leave' ? ['blue', 'En congé', 'Aucun pointage attendu pendant le congé.']
+    view.kind === 'leave' ? ['indigo', 'En congé', 'Aucun pointage attendu pendant le congé.']
       : view.kind === 'rest' || (view.kind === 'unplanned' && holiday)
-        ? holiday ? ['pink', 'Jour férié', 'Aucun pointage attendu.'] : isWeekend(date) ? ['blue', 'Weekend', 'Aucun pointage attendu.'] : ['brand', 'Jour de repos', 'Aucun pointage attendu.']
+        ? holiday ? ['pink', 'Jour férié', 'Aucun pointage attendu.'] : isWeekend(date) ? ['blueLight', 'Weekend', 'Aucun pointage attendu.'] : ['purple', 'Jour de repos', 'Aucun pointage attendu.']
         : null;
   const pointages = punches
     ? <PunchSection punches={punches} site={employee.site} firstName={firstName} onAdd={mode === 'detail' ? startPunch : undefined} />
@@ -148,7 +148,7 @@ export default function CellPanel({ employee, date, idx, until, onClose }: Props
     return (
       <PanelSection title="Congés et absences" action={<PanelAction icon={<Edit05 />} onClick={openRequest}>Modifier</PanelAction>}>
         <InfoList>
-          <InfoRow icon={<LogOut01 />} label="Type" value={<StatusBadge tone="blue">{a.type}</StatusBadge>} />
+          <InfoRow icon={<LogOut01 />} label="Type" value={<StatusBadge tone="indigo">{a.type}</StatusBadge>} />
           <InfoRow icon={<Loading01 />} label="Statut" value={<StatusBadge tone={pending ? 'warning' : 'success'} dot>{pending ? 'En attente' : 'Validé'}</StatusBadge>} />
           <InfoRow icon={<CalendarDate />} label="Période" value={period} />
           <InfoRow icon={<CalendarDate />} label="Date de retour" value={cap(fmtDate(back, 'ddd D MMM YYYY'))} />

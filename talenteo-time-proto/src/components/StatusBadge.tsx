@@ -3,13 +3,16 @@ import { Box } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material';
 import { brand, gray, shiftColors, status } from '../theme';
 
-export type BadgeTone = 'success' | 'gray' | 'blueLight' | 'warning' | 'error' | 'brand' | 'blue' | 'pink' | 'orange';
+export type BadgeTone = 'success' | 'gray' | 'blueLight' | 'warning' | 'error' | 'brand' | 'blue' | 'pink' | 'orange' | 'grayBlue' | 'purple' | 'indigo';
 
 const tones: Record<BadgeTone, { bg: string; text: string; border: string }> = {
   success: status.success,
   warning: status.warning,
   error: status.error,
   blueLight: status.blueLight,
+  grayBlue: status.grayBlue,
+  purple: status.purple,
+  indigo: shiftColors.indigo,
   gray: { bg: gray[50], text: gray[700], border: gray[200] },
   brand: { bg: brand.bg, text: brand.text, border: brand.border },
   blue: shiftColors.blue,
