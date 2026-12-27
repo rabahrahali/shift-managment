@@ -8,7 +8,7 @@ export interface Crumb { label: string; to?: string }
 
 interface Props {
   title: string;
-  /** Defaults to "Gestion du temps › <title>". */
+  /** Defaults to "Accueil › <title>". */
   crumbs?: Crumb[];
   actions?: ReactNode;
   /** No title row: the actions sit on the breadcrumb line (the page shows its own heading, e.g. a profile card). */

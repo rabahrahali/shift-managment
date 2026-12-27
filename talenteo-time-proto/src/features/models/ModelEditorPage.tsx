@@ -77,7 +77,7 @@ export default function ModelEditorPage() {
     <>
       <PageHeader
         title={title}
-        crumbs={[{ label: 'Gestion du temps' }, { label: 'Modèles de planning', to: '/modeles' }, { label: title }]}
+        crumbs={[{ label: 'Accueil' }, { label: 'Modèles de planning', to: '/modeles' }, { label: title }]}
         actions={<><Button variant="outlined" onClick={() => navigate('/modeles')}>Annuler</Button><Button variant="contained" onClick={save}>Enregistrer</Button></>}
       />
       <Box sx={{ display: 'grid', gridTemplateColumns: stacked ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) 340px', gap: 6, alignItems: 'start' }}>
