@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Box, ButtonBase, IconButton, Tooltip, Typography } from '@mui/material';
+import { Box, ButtonBase, IconButton, Tooltip } from '@mui/material';
 import { RefreshCcw01, ReverseLeft, ReverseRight, XClose } from '@untitled-ui/icons-react';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import { toast } from '../../components/toast';
@@ -21,7 +21,7 @@ const historyButton = (label: string, emptyLabel: string, enabled: boolean, onCl
 
 /**
  * Draft controls (planning header): tag "n modifications non publiées" whose ✕ abandons
- * the drafts (with confirmation), divider, undo / redo (session history).
+ * the drafts (with confirmation), divider, undo / redo (session history). Nothing once all is published.
  */
 export default function DraftStatus({ short: shortProp }: { short?: boolean }) {
   const isMobile = useIsMobile();
@@ -71,8 +71,12 @@ export default function DraftStatus({ short: shortProp }: { short?: boolean }) {
             <XClose />
           </ButtonBase>
         )}
-        {historyButton('Annuler (Ctrl+Z)', 'Rien à annuler', canUndo, undo, <ReverseLeft />, 36)}
-        {historyButton('Rétablir (Ctrl+Maj+Z)', 'Rien à rétablir', canRedo, redo, <ReverseRight />, 36)}
+        {(drafts > 0 || canUndo || canRedo) && (
+          <>
+            {historyButton('Annuler (Ctrl+Z)', 'Rien à annuler', canUndo, undo, <ReverseLeft />, 36)}
+            {historyButton('Rétablir (Ctrl+Maj+Z)', 'Rien à rétablir', canRedo, redo, <ReverseRight />, 36)}
+          </>
+        )}
         {confirmDialog}
       </Box>
     );
@@ -94,14 +98,15 @@ export default function DraftStatus({ short: shortProp }: { short?: boolean }) {
             <XClose />
           </ButtonBase>
         </Tooltip>
-      ) : (
-        <Typography role="status" variant="body2" noWrap sx={{ color: 'grey.600', fontWeight: 600 }}>Tout est publié</Typography>
+      ) : null}
+      {/* Everything published (Figma "Tout est publié"): nothing is shown, unless there is history to undo / redo. */}
+      {drafts > 0 && <Box aria-hidden sx={{ width: '1px', height: 24, bgcolor: 'grey.200', flexShrink: 0 }} />}
+      {(drafts > 0 || canUndo || canRedo) && (
+        <Box sx={{ display: 'flex', gap: '2px' }}>
+          {historyButton('Annuler (Ctrl+Z)', 'Rien à annuler', canUndo, undo, <ReverseLeft />)}
+          {historyButton('Rétablir (Ctrl+Maj+Z)', 'Rien à rétablir', canRedo, redo, <ReverseRight />)}
+        </Box>
       )}
-      <Box aria-hidden sx={{ width: '1px', height: 24, bgcolor: 'grey.200', flexShrink: 0 }} />
-      <Box sx={{ display: 'flex', gap: '2px' }}>
-        {historyButton('Annuler (Ctrl+Z)', 'Rien à annuler', canUndo, undo, <ReverseLeft />)}
-        {historyButton('Rétablir (Ctrl+Maj+Z)', 'Rien à rétablir', canRedo, redo, <ReverseRight />)}
-      </Box>
       {confirmDialog}
     </Box>
   );

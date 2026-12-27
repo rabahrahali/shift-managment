@@ -26,7 +26,7 @@ export default function GroupHeader({ group, colSpan, short }: Props) {
         width: colSpan ? 'auto' : '100%', maxWidth: '100%', '&:focus-visible': { outline: `2px solid ${brand.focus}`, outlineOffset: -2 },
       }}>
       <Box component={ChevronDown} aria-hidden sx={{ width: 16, height: 16, flexShrink: 0, color: 'grey.500', transition: 'transform .15s', transform: open ? 'none' : 'rotate(-90deg)' }} />
-      <Box sx={{ fontWeight: 600, color: 'grey.900', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</Box>
+      <Box sx={{ fontWeight: 500, color: 'grey.900', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</Box>
       <Box sx={{ color: 'grey.600', whiteSpace: 'nowrap', flexShrink: 0 }}>{group.count} employé{group.count > 1 ? 's' : ''}</Box>
     </ButtonBase>
   );
