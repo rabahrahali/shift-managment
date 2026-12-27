@@ -5,7 +5,7 @@ import ConfirmDialog from '../../components/ConfirmDialog';
 import { toast } from '../../components/toast';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useAppStore, usePlanningHistory } from '../../store/useAppStore';
-import { focusRing, status, warningFg } from '../../theme';
+import { focusRing, status } from '../../theme';
 
 const historyButton = (label: string, emptyLabel: string, enabled: boolean, onClick: () => void, icon: React.ReactNode, size = 40) => (
   <Tooltip title={enabled ? label : emptyLabel} arrow>
@@ -20,8 +20,8 @@ const historyButton = (label: string, emptyLabel: string, enabled: boolean, onCl
 );
 
 /**
- * Draft controls (planning header): tag "n modifications non publiées" whose ✕ abandons
- * the drafts (with confirmation), divider, undo / redo (session history). Nothing once all is published.
+ * Draft controls (planning header): pill "n modifications non publiées" whose ✕ abandons
+ * the drafts (with confirmation), then undo / redo (session history). Nothing once all is published.
  */
 export default function DraftStatus({ short: shortProp }: { short?: boolean }) {
   const isMobile = useIsMobile();
@@ -39,7 +39,7 @@ export default function DraftStatus({ short: shortProp }: { short?: boolean }) {
   };
 
   const s = drafts > 1 ? 's' : '';
-  const label = short ? `${drafts} non publiée${s}` : `${drafts} modification${s} non publiée${s}`;
+  const label = `${drafts} modification${s} non publiée${s}`;
 
   const confirmDialog = (
     <ConfirmDialog
@@ -57,54 +57,31 @@ export default function DraftStatus({ short: shortProp }: { short?: boolean }) {
     />
   );
 
-  // Mobile (Figma "Draft controls" sm): a warning pill "6 ✕" that abandons the drafts, then undo / redo, no divider.
-  if (isMobile) {
-    return (
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        {drafts > 0 && (
+  // Figma "Draft controls" (10289:238176): a warning pill whose ✕ abandons the drafts (with confirmation), then undo / redo.
+  // Desktop: 40 px, full label; phone or narrowed header (side panel open): 36 px on the phone, the count only.
+  const size = isMobile ? 36 : 40;
+  const countOnly = isMobile || short;
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
+      {drafts > 0 && (
+        <Tooltip title="Abandonner les modifications" arrow>
           <ButtonBase role="status" aria-label={`${drafts} modification${s} non publiée${s} : abandonner les modifications`} onClick={() => setConfirm(true)}
             sx={{
-              height: 36, px: 3, gap: 1, borderRadius: '8px', border: `1px solid ${status.warning.border}`, bgcolor: status.warning.bg, color: status.warning.text,
-              fontSize: 14, lineHeight: '20px', fontWeight: 600, '&.Mui-focusVisible': { boxShadow: focusRing }, '& svg': { width: 20, height: 20 },
+              height: size, px: isMobile ? 3 : 3.5, gap: 1, minWidth: 0, flexShrink: 0, borderRadius: '8px',
+              border: `1px solid ${status.warning.border}`, bgcolor: status.warning.bg, color: status.warning.text,
+              fontSize: 14, lineHeight: '20px', fontWeight: 600, whiteSpace: 'nowrap',
+              '&:hover': { borderColor: status.warning.solid }, '&.Mui-focusVisible': { boxShadow: focusRing }, '& svg': { width: 20, height: 20, flexShrink: 0 },
             }}>
-            <Box component="span" sx={{ px: '2px' }}>{drafts}</Box>
-            <XClose />
-          </ButtonBase>
-        )}
-        {(drafts > 0 || canUndo || canRedo) && (
-          <>
-            {historyButton('Annuler (Ctrl+Z)', 'Rien à annuler', canUndo, undo, <ReverseLeft />, 36)}
-            {historyButton('Rétablir (Ctrl+Maj+Z)', 'Rien à rétablir', canRedo, redo, <ReverseRight />, 36)}
-          </>
-        )}
-        {confirmDialog}
-      </Box>
-    );
-  }
-
-  return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, minWidth: 0 }}>
-      {/* Link-style warning (Figma "Draft controls"): the label and its ✕ abandon the drafts, with confirmation.
-          Once everything is published only the history buttons remain. */}
-      {drafts > 0 ? (
-        <Tooltip title="Abandonner les modifications" arrow>
-          <ButtonBase role="status" aria-label={`${label} : abandonner les modifications`} onClick={() => setConfirm(true)}
-            sx={{
-              display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, borderRadius: '4px', color: warningFg,
-              fontSize: 14, lineHeight: '20px', fontWeight: 600, '&:hover .label': { textDecorationThickness: 2 },
-              '&.Mui-focusVisible': { boxShadow: focusRing }, '& svg': { width: 20, height: 20, flexShrink: 0 },
-            }}>
-            <Box component="span" className="label" sx={{ textDecoration: 'underline', textUnderlineOffset: 3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</Box>
+            <Box component="span" sx={{ px: '2px' }}>{countOnly ? drafts : label}</Box>
             <XClose />
           </ButtonBase>
         </Tooltip>
-      ) : null}
-      {/* Everything published (Figma "Tout est publié"): nothing is shown, unless there is history to undo / redo. */}
-      {drafts > 0 && <Box aria-hidden sx={{ width: '1px', height: 24, bgcolor: 'grey.200', flexShrink: 0 }} />}
+      )}
+      {/* Everything published: nothing is shown, unless there is history to undo / redo. */}
       {(drafts > 0 || canUndo || canRedo) && (
-        <Box sx={{ display: 'flex', gap: '2px' }}>
-          {historyButton('Annuler (Ctrl+Z)', 'Rien à annuler', canUndo, undo, <ReverseLeft />)}
-          {historyButton('Rétablir (Ctrl+Maj+Z)', 'Rien à rétablir', canRedo, redo, <ReverseRight />)}
+        <Box sx={{ display: 'flex', gap: isMobile ? 0 : '2px' }}>
+          {historyButton('Annuler (Ctrl+Z)', 'Rien à annuler', canUndo, undo, <ReverseLeft />, size)}
+          {historyButton('Rétablir (Ctrl+Maj+Z)', 'Rien à rétablir', canRedo, redo, <ReverseRight />, size)}
         </Box>
       )}
       {confirmDialog}
