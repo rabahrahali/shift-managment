@@ -144,12 +144,12 @@ export default function AssignStepExisting({ form, set, rows, model, shifts }: P
       </Box>
 
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <Box sx={{ display: 'flex', alignItems: isMobile ? 'stretch' : 'center', flexDirection: isMobile ? 'column' : 'row', gap: 3 }}>
-          <Typography variant="body2" sx={{ flex: 1, color: 'text.secondary' }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             <Box component="strong" sx={{ fontWeight: 600, color: 'grey.900' }}>Employés à affecter</Box>
             {` · ${plural(selected.length, 'sélectionné', 'sélectionnés')}`}
           </Typography>
-          <SearchField value={search} onChange={setSearch} placeholder="Rechercher un employé" sx={{ width: isMobile ? '100%' : 320 }} />
+          <SearchField value={search} onChange={setSearch} placeholder="Rechercher" sx={{ width: isMobile ? '100%' : 320 }} />
         </Box>
         <DataTable
           rows={shown}
