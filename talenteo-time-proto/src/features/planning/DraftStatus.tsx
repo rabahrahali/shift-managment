@@ -5,14 +5,14 @@ import ConfirmDialog from '../../components/ConfirmDialog';
 import { toast } from '../../components/toast';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useAppStore, usePlanningHistory } from '../../store/useAppStore';
-import { focusRing, warningFg } from '../../theme';
+import { focusRing, status, warningFg } from '../../theme';
 
-const historyButton = (label: string, emptyLabel: string, enabled: boolean, onClick: () => void, icon: React.ReactNode) => (
+const historyButton = (label: string, emptyLabel: string, enabled: boolean, onClick: () => void, icon: React.ReactNode, size = 40) => (
   <Tooltip title={enabled ? label : emptyLabel} arrow>
     {/* span: a disabled button still shows its tooltip */}
     <Box component="span" sx={{ display: 'inline-flex' }}>
       <IconButton aria-label={label} disabled={!enabled} onClick={onClick}
-        sx={{ width: 40, height: 40, p: '10px', borderRadius: '8px', color: 'grey.700', '&:hover': { bgcolor: 'grey.50' }, '&.Mui-disabled': { color: 'grey.400' }, '& svg': { width: 20, height: 20 } }}>
+        sx={{ width: size, height: size, p: `${(size - 20) / 2}px`, borderRadius: '8px', color: 'grey.700', '&:hover': { bgcolor: 'grey.50' }, '&.Mui-disabled': { color: 'grey.400' }, '& svg': { width: 20, height: 20 } }}>
         {icon}
       </IconButton>
     </Box>
@@ -41,8 +41,45 @@ export default function DraftStatus({ short: shortProp }: { short?: boolean }) {
   const s = drafts > 1 ? 's' : '';
   const label = short ? `${drafts} non publiée${s}` : `${drafts} modification${s} non publiée${s}`;
 
+  const confirmDialog = (
+    <ConfirmDialog
+      open={confirm}
+      onClose={() => setConfirm(false)}
+      icon={<RefreshCcw01 />}
+      tone="gray"
+      layout="inline"
+      title={drafts > 1 ? `Abandonner les ${drafts} modifications ?` : 'Abandonner la modification ?'}
+      text="Le planning reviendra à la dernière version publiée. Cette action est irréversible."
+      cancelLabel="Continuer les modifications"
+      confirmLabel="Abandonner"
+      width={480}
+      onConfirm={discard}
+    />
+  );
+
+  // Mobile (Figma "Draft controls" sm): a warning pill "6 ✕" that abandons the drafts, then undo / redo, no divider.
+  if (isMobile) {
+    return (
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        {drafts > 0 && (
+          <ButtonBase role="status" aria-label={`${drafts} modification${s} non publiée${s} : abandonner les modifications`} onClick={() => setConfirm(true)}
+            sx={{
+              height: 36, px: 3, gap: 1, borderRadius: '8px', border: `1px solid ${status.warning.border}`, bgcolor: status.warning.bg, color: status.warning.text,
+              fontSize: 14, lineHeight: '20px', fontWeight: 600, '&.Mui-focusVisible': { boxShadow: focusRing }, '& svg': { width: 20, height: 20 },
+            }}>
+            <Box component="span" sx={{ px: '2px' }}>{drafts}</Box>
+            <XClose />
+          </ButtonBase>
+        )}
+        {historyButton('Annuler (Ctrl+Z)', 'Rien à annuler', canUndo, undo, <ReverseLeft />, 36)}
+        {historyButton('Rétablir (Ctrl+Maj+Z)', 'Rien à rétablir', canRedo, redo, <ReverseRight />, 36)}
+        {confirmDialog}
+      </Box>
+    );
+  }
+
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, minWidth: 0, ...(isMobile && { width: '100%' }) }}>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, minWidth: 0 }}>
       {/* Link-style warning (Figma "Draft controls"): the label and its ✕ abandon the drafts, with confirmation.
           Once everything is published only the history buttons remain. */}
       {drafts > 0 ? (
@@ -61,23 +98,11 @@ export default function DraftStatus({ short: shortProp }: { short?: boolean }) {
         <Typography role="status" variant="body2" noWrap sx={{ color: 'grey.600', fontWeight: 600 }}>Tout est publié</Typography>
       )}
       <Box aria-hidden sx={{ width: '1px', height: 24, bgcolor: 'grey.200', flexShrink: 0 }} />
-      <Box sx={{ display: 'flex', gap: '2px', ...(isMobile && { ml: 'auto', mr: '-10px' }) }}>
+      <Box sx={{ display: 'flex', gap: '2px' }}>
         {historyButton('Annuler (Ctrl+Z)', 'Rien à annuler', canUndo, undo, <ReverseLeft />)}
         {historyButton('Rétablir (Ctrl+Maj+Z)', 'Rien à rétablir', canRedo, redo, <ReverseRight />)}
       </Box>
-      <ConfirmDialog
-        open={confirm}
-        onClose={() => setConfirm(false)}
-        icon={<RefreshCcw01 />}
-        tone="gray"
-        layout="inline"
-        title={drafts > 1 ? `Abandonner les ${drafts} modifications ?` : 'Abandonner la modification ?'}
-        text="Le planning reviendra à la dernière version publiée. Cette action est irréversible."
-        cancelLabel="Continuer les modifications"
-        confirmLabel="Abandonner"
-        width={480}
-        onConfirm={discard}
-      />
+      {confirmDialog}
     </Box>
   );
 }

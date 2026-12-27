@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Box, Button } from '@mui/material';
+import { Box, Button, IconButton, Tooltip } from '@mui/material';
 import { CalendarPlus01, Send01 } from '@untitled-ui/icons-react';
 import PageHeader from '../../components/AppShell/PageHeader';
 import ShiftSelect from '../../components/ShiftSelect';
@@ -8,6 +8,7 @@ import { useIsMobile, useIsWideDesktop } from '../../hooks/useIsMobile';
 import { useUiStore } from '../../store/useUiStore';
 import { beginHistoryBatch, endHistoryBatch, useAppStore } from '../../store/useAppStore';
 import { monthDays, weekDays } from '../../domain/time';
+import { shadows } from '../../theme';
 import { buildIndex } from '../../domain/planning';
 import type { CellView } from '../../domain/planning';
 import { currentAssignments } from '../../domain/usage';
@@ -159,16 +160,29 @@ export default function PlanningPage() {
         title="Planning"
         actions={(
           <>
-            {!isMobile && <DraftStatus short={!wide || panelOpen} />}
-            <Button variant="outlined" startIcon={<CalendarPlus01 />} sx={{ flex: isMobile ? 1 : 'none', whiteSpace: 'nowrap', ...(isMobile && { px: 3 }) }} onClick={() => set({ assign: { open: true, key: Date.now() } })}>{isMobile ? 'Affecter' : 'Affecter un modèle'}</Button>
-            <Button variant="contained" startIcon={<Send01 />} disabled={!drafts} onClick={() => set({ publishOpen: true })} sx={{ flex: isMobile ? 1 : 'none' }}>
-              Publier
-            </Button>
+            <DraftStatus short={!wide || panelOpen} />
+            {isMobile ? (
+              // Mobile (Figma): draft pill + history left, icon-only "Affecter un modèle" and a small Publier right.
+              <Box sx={{ display: 'flex', gap: 2, ml: 'auto' }}>
+                <Tooltip title="Affecter un modèle" arrow>
+                  <IconButton aria-label="Affecter un modèle" onClick={() => set({ assign: { open: true, key: Date.now() } })}
+                    sx={{ width: 36, height: 36, borderRadius: '8px', border: 1, borderColor: 'grey.300', bgcolor: 'background.paper', color: 'grey.700', boxShadow: shadows.xs, '& svg': { width: 20, height: 20 } }}>
+                    <CalendarPlus01 />
+                  </IconButton>
+                </Tooltip>
+                <Button variant="contained" size="small" disabled={!drafts} onClick={() => set({ publishOpen: true })} sx={{ height: 36 }}>Publier</Button>
+              </Box>
+            ) : (
+              <>
+                <Button variant="outlined" startIcon={<CalendarPlus01 />} sx={{ whiteSpace: 'nowrap' }} onClick={() => set({ assign: { open: true, key: Date.now() } })}>Affecter un modèle</Button>
+                <Button variant="contained" startIcon={<Send01 />} disabled={!drafts} onClick={() => set({ publishOpen: true })}>
+                  Publier
+                </Button>
+              </>
+            )}
           </>
         )}
       />
-      {/* Mobile: draft controls as a full-width bar under the header */}
-      {isMobile && <Box sx={{ mb: 4 }}><DraftStatus /></Box>}
       <PlanningToolbar
         compact={panelOpen}
         employees={employees}

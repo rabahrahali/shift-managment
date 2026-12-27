@@ -37,11 +37,12 @@ export default function DayEmployeeList({ employees, day, idx, onCell, groups }:
         const view = cellView(idx, emp, day);
         const selected = selection?.type === 'cell' && selection.employeeId === emp.id && selection.date === day;
         return (
-          <Box key={emp.id} sx={{ display: 'flex', alignItems: 'flex-start', gap: 3, px: 3, py: 2, borderBottom: 1, borderColor: 'grey.200', '&:last-of-type': { borderBottom: 0 } }}>
-            <Box sx={{ minWidth: 0, flex: 1 }}>
+          // Figma mobile row (90 px): employee cell 16/8/16/16 with a divider, then the day cell (8 px, 120 px chip).
+          <Box key={emp.id} sx={{ display: 'flex', alignItems: 'stretch', borderBottom: 1, borderColor: 'grey.200', '&:last-of-type': { borderBottom: 0 } }}>
+            <Box sx={{ minWidth: 0, flex: 1, pt: 4, pb: 4, pl: 4, pr: 2, borderRight: 1, borderColor: 'grey.200' }}>
               <EmployeeCell emp={emp} hours={weekHours(idx, emp, week)} unplanned={view.kind === 'unplanned'} />
             </Box>
-            <ButtonBase data-cell={`${emp.id}_${day}`} aria-label={`${emp.name}, ${dayjs(day).format('dddd D MMMM')}`} sx={{ width: 124, flexShrink: 0, alignSelf: 'flex-start', display: 'block', textAlign: 'left', borderRadius: '6px' }} onClick={() => onCell(emp, day, view)}>
+            <ButtonBase data-cell={`${emp.id}_${day}`} aria-label={`${emp.name}, ${dayjs(day).format('dddd D MMMM')}`} sx={{ width: 136, flexShrink: 0, alignSelf: 'stretch', display: 'block', textAlign: 'left', p: 2, borderRadius: 0, '& > *': { minHeight: 48 } }} onClick={() => onCell(emp, day, view)}>
               <GridCell view={view} selected={selected} conflict={!!restAlert(idx, emp, day)} list
                 punch={view.kind === 'shift' ? punchMark(emp, day, view.shifts, manual[`${emp.id}_${day}`]) : undefined} />
             </ButtonBase>
