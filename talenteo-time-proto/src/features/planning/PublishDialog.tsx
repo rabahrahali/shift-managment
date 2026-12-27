@@ -66,15 +66,16 @@ export default function PublishDialog({ open, onClose }: Props) {
   };
 
   const valueView = (v: DayValue, strong: boolean): ReactNode => {
-    if (v.kind === 'rest') return <Typography variant="body2" color="text.secondary">Repos</Typography>;
-    if (v.kind === 'unplanned' || !v.shiftIds.length) return <Typography variant="body2" sx={{ color: 'grey.400' }}>Non planifié</Typography>;
+    const fs = isMobile ? 12 : undefined;
+    if (v.kind === 'rest') return <Typography variant="body2" color="text.secondary" sx={{ fontSize: fs, fontWeight: strong ? 600 : 400 }}>Repos</Typography>;
+    if (v.kind === 'unplanned' || !v.shiftIds.length) return <Typography variant="body2" sx={{ color: 'grey.400', fontSize: fs }}>Non planifié</Typography>;
     const list = v.shiftIds.map((id) => byId.get(id)).filter((s): s is Shift => !!s);
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         {list.map((s) => (
           <Box key={s.id} sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
             <ShiftChip size="compact" code={s.code} color={s.color} />
-            <Typography variant="body2" noWrap sx={{ fontWeight: strong ? 600 : 400, color: strong ? 'grey.900' : 'grey.600' }}>
+            <Typography variant="body2" noWrap sx={{ fontSize: fs, fontWeight: strong ? 600 : 400, color: strong ? 'grey.900' : 'grey.600' }}>
               {fmtRange(s)}
             </Typography>
           </Box>
@@ -109,12 +110,12 @@ export default function PublishDialog({ open, onClose }: Props) {
   };
 
   const summary = (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: isMobile ? 3 : 4 }}>
-      <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: isMobile ? 2 : 3, maxWidth: isMobile ? 'none' : 400 }}>
-        <HeadcountTile label="Employés" value={groups.length} />
-        <HeadcountTile label="Jours modifiés" value={drafts.length} />
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 3 }}>
+        <HeadcountTile card label="Employés" value={groups.length} />
+        <HeadcountTile card label="Jours modifiés" value={drafts.length} />
       </Box>
-      <SearchField value={search} onChange={setSearch} placeholder="Rechercher un employé" sx={{ maxWidth: isMobile ? 'none' : 320 }} />
+      <SearchField value={search} onChange={setSearch} placeholder="Rechercher" sx={{ maxWidth: isMobile ? 'none' : 320 }} />
     </Box>
   );
 
@@ -124,25 +125,28 @@ export default function PublishDialog({ open, onClose }: Props) {
       onClose={onClose}
       icon={<Send01 />}
       title="Publier les modifications"
-      description="Vérifiez les changements avant de les rendre visibles aux employés."
       width={960}
-      headerExtra={isMobile ? undefined : <Box sx={{ pb: 4 }}>{summary}</Box>}
+      iconTone="brand"
+      plain
+      mobileCard
       footer={(
         <>
-          {!isMobile && <Typography variant="body2" color="text.secondary" sx={{ mr: 'auto' }}>{n} / {drafts.length} sélectionnée{n > 1 ? 's' : ''}</Typography>}
-          <FormControlLabel
-            control={<Checkbox size="small" checked={notify} onChange={(_, c) => setNotify(c)} />}
-            label={<Typography variant="body2">Notifier les employés concernés</Typography>}
-            sx={{ mr: isMobile ? 'auto' : 2, width: isMobile ? '100%' : 'auto', ...(isMobile && { mt: -1, mb: -1 }) }}
-          />
-          <Button variant="outlined" onClick={onClose} sx={{ flex: isMobile ? 1 : 'none' }}>Fermer</Button>
+          {/* Desktop: notify + Fermer · Publier. Mobile: Annuler · Publier (employees are notified). */}
+          {!isMobile && (
+            <FormControlLabel
+              control={<Checkbox size="small" checked={notify} onChange={(_, c) => setNotify(c)} />}
+              label={<Typography variant="body2" sx={{ fontWeight: 500, color: 'grey.700' }}>Notifier les employés concernés</Typography>}
+              sx={{ mr: 'auto', ml: -1 }}
+            />
+          )}
+          <Button variant="outlined" onClick={onClose} sx={{ flex: isMobile ? 1 : 'none' }}>{isMobile ? 'Annuler' : 'Fermer'}</Button>
           <Button variant="contained" disabled={!n} onClick={submit} sx={{ flex: isMobile ? 1 : 'none', whiteSpace: 'nowrap' }}>
             Publier
           </Button>
         </>
       )}
     >
-      {isMobile && <Box sx={{ mb: 4 }}>{summary}</Box>}
+      <Box sx={{ mb: 5 }}>{summary}</Box>
       {!drafts.length ? (
         <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 10 }}>Aucune modification à publier.</Typography>
       ) : (
@@ -179,16 +183,16 @@ export default function PublishDialog({ open, onClose }: Props) {
                       inputProps={{ 'aria-label': `Sélectionner ${emp.name} ${label}` }} sx={{ p: 1 }} />
                   );
                   return isMobile ? (
-                    <Box key={e.id} sx={{ display: 'grid', gridTemplateColumns: grid, px: 3, py: 3, borderTop: 1, borderColor: 'grey.100', bgcolor: 'grey.50' }}>
-                      {check}
+                    <Box key={e.id} sx={{ display: 'grid', gridTemplateColumns: grid, alignItems: 'start', px: 3, py: 3, borderTop: 1, borderColor: 'grey.100', bgcolor: 'grey.50' }}>
+                      <Box sx={{ mt: '-6px' }}>{check}</Box>
                       <Box sx={{ minWidth: 0 }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
                           <Typography variant="body2" sx={{ fontWeight: 600 }}>{label}</Typography>
                           <StatusBadge tone={typeTone[t]}>{t}</StatusBadge>
                         </Box>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
                           {valueView(before, false)}
-                          <ArrowRight width={16} height={16} color="currentColor" style={{ color: 'inherit', opacity: 0.5 }} />
+                          <Box sx={{ color: 'grey.400', display: 'flex', flexShrink: 0 }}><ArrowRight width={14} height={14} /></Box>
                           {valueView(e, true)}
                         </Box>
                         {note(emp, e)}
