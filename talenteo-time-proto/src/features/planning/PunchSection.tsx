@@ -170,7 +170,7 @@ export function PunchForm({ value, errors, onChange }: { value: PunchDraft; erro
               errorDate={errors.outDate} errorTime={errors.outTime} />
           </>
         )}
-        <TextField label="Commentaire *" multiline minRows={3} value={value.comment} onChange={(e) => onChange({ comment: e.target.value })}
+        <TextField label="Commentaire" required multiline minRows={3} value={value.comment} onChange={(e) => onChange({ comment: e.target.value })}
           placeholder="Ex. : départ non badgé, oubli de badge confirmé par le chef d’équipe." error={!!errors.comment} helperText={errors.comment} />
         {!value.cleared && (
           <>

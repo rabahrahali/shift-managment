@@ -87,10 +87,10 @@ export default function LeaveRequestDialog({ open, employee, date, defaultType, 
       </Box>
 
       <Box sx={{ px: pad, py: 5, display: 'flex', flexDirection: 'column', gap: 4, ...(!isMobile && { flex: 1, minHeight: 0, overflowY: 'auto' }) }}>
-        <TextField select label="Employé *" value={employee.id} disabled fullWidth>
+        <TextField select label="Employé" required value={employee.id} disabled fullWidth>
           <MenuItem value={employee.id}>{employee.name}</MenuItem>
         </TextField>
-        <TextField select label="Type de congé *" value={f.type} onChange={(e) => set({ type: e.target.value })} error={!!errors.type} helperText={errors.type} fullWidth>
+        <TextField select label="Type de congé" required value={f.type} onChange={(e) => set({ type: e.target.value })} error={!!errors.type} helperText={errors.type} fullWidth>
           {LEAVE_TYPES.map((t) => <MenuItem key={t} value={t}>{t}</MenuItem>)}
         </TextField>
         <TextField select label="Remplaçant" value={f.replacementId} onChange={(e) => set({ replacementId: e.target.value })} fullWidth>
@@ -98,8 +98,8 @@ export default function LeaveRequestDialog({ open, employee, date, defaultType, 
           {employees.filter((e) => e.id !== employee.id && e.team === employee.team).map((e) => <MenuItem key={e.id} value={e.id}>{e.name}</MenuItem>)}
         </TextField>
         <Box sx={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? 4 : 3 }}>
-          <TextField type="date" label="Date de début *" value={f.from} onChange={(e) => set({ from: e.target.value })} error={!!errors.from} helperText={errors.from} InputLabelProps={{ shrink: true }} fullWidth />
-          <TextField type="date" label="Date de fin *" value={f.to} onChange={(e) => set({ to: e.target.value })} error={!!errors.to} helperText={errors.to} InputLabelProps={{ shrink: true }} fullWidth />
+          <TextField type="date" label="Date de début" required value={f.from} onChange={(e) => set({ from: e.target.value })} error={!!errors.from} helperText={errors.from} InputLabelProps={{ shrink: true }} fullWidth />
+          <TextField type="date" label="Date de fin" required value={f.to} onChange={(e) => set({ to: e.target.value })} error={!!errors.to} helperText={errors.to} InputLabelProps={{ shrink: true }} fullWidth />
         </Box>
         <TextField type="date" label="Date de retour" value={f.back} onChange={(e) => set({ back: e.target.value })} InputLabelProps={{ shrink: true }} fullWidth />
         <TextField label="Solde consommé" value={consumed} fullWidth

@@ -37,7 +37,7 @@ export default function AssignStepModel({ form, set, models, shifts, errors }: P
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <TextField select label="Modèle de planning *" value={form.modelId} onChange={(e) => set({ modelId: e.target.value, firstCycleDay: 1 })} fullWidth
+      <TextField select label="Modèle de planning" required value={form.modelId} onChange={(e) => set({ modelId: e.target.value, firstCycleDay: 1 })} fullWidth
         helperText={model ? `Cycle de ${model.cycleDays} jours · ${fmtDuration(modelStats(model.days, shifts).weeklyMin)} par semaine en moyenne.` : ' '}>
         {models.map((m) => <MenuItem key={m.id} value={m.id}>{m.name}</MenuItem>)}
       </TextField>
@@ -45,7 +45,7 @@ export default function AssignStepModel({ form, set, models, shifts, errors }: P
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <Typography variant="subtitle2">Période</Typography>
         <Box sx={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 3 }}>
-          <TextField type="date" label="Date de début *" value={form.startDate} onChange={(e) => set({ startDate: e.target.value })} error={!!errors.startDate} helperText={errors.startDate} />
+          <TextField type="date" label="Date de début" required value={form.startDate} onChange={(e) => set({ startDate: e.target.value })} error={!!errors.startDate} helperText={errors.startDate} />
           <TextField type="date" label="Date de fin" value={form.endDate} onChange={(e) => set({ endDate: e.target.value })} error={!!errors.endDate} helperText={errors.endDate} />
         </Box>
         <Box sx={{ p: 4, borderRadius: '12px', border: `1px solid ${status.blueLight.border}`, bgcolor: status.blueLight.bg }}>

@@ -64,9 +64,9 @@ export default function ShiftFormFields({ form, errors, set }: Props) {
       </Section>
 
       <Section title="Identification">
-        <TextField label="Nom *" value={form.name} onChange={(e) => set({ name: e.target.value })} error={!!errors.name} helperText={errors.name} placeholder="Ex. Matin" fullWidth />
+        <TextField label="Nom" required value={form.name} onChange={(e) => set({ name: e.target.value })} error={!!errors.name} helperText={errors.name} placeholder="Ex. Matin" fullWidth />
         <TextField
-          label="Code *" value={form.code} fullWidth
+          label="Code" required value={form.code} fullWidth
           onChange={(e) => set({ code: e.target.value.toUpperCase().slice(0, 4) })}
           error={!!errors.code}
           helperText={errors.code ?? '1 à 4 caractères, unique. Affiché dans les cellules du planning.'}

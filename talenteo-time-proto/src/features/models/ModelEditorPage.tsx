@@ -83,7 +83,7 @@ export default function ModelEditorPage() {
       <Box sx={{ display: 'grid', gridTemplateColumns: stacked ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) 340px', gap: 6, alignItems: 'start' }}>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
           <Box sx={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: 4 }}>
-            <TextField label="Nom du modèle *" value={name} onChange={(e) => { setName(e.target.value); setNameError(''); }} error={!!nameError} helperText={nameError} placeholder="Ex. Rotation 2 équipes" sx={{ flex: 1 }} />
+            <TextField label="Nom du modèle" required value={name} onChange={(e) => { setName(e.target.value); setNameError(''); }} error={!!nameError} helperText={nameError} placeholder="Ex. Rotation 2 équipes" sx={{ flex: 1 }} />
             <Box>
               <Typography component="label" sx={{ fontSize: 14, lineHeight: '20px', fontWeight: 500, color: 'grey.700', display: 'block', mb: 1.5 }}>Durée du cycle (jours) *</Typography>
               <Box sx={{ display: 'flex', border: 1, borderColor: 'grey.300', borderRadius: '8px', overflow: 'hidden', height: 44, width: isMobile ? '100%' : 'auto' }}>

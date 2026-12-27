@@ -80,6 +80,12 @@ const darkTokens: Tokens = {
 };
 
 const v = (name: string) => `var(--tal-${name})`;
+
+// Untitled icons (calendar, clock) as a CSS background for date / time inputs. Mid gray, readable in both modes.
+const CALENDAR_PATH = 'M21 10H3m13-8v4M8 2v4m-.2 16h8.4c1.68 0 2.52 0 3.162-.327a3 3 0 0 0 1.311-1.311C21 19.72 21 18.88 21 17.2V8.8c0-1.68 0-2.52-.327-3.162a3 3 0 0 0-1.311-1.311C18.72 4 17.88 4 16.2 4H7.8c-1.68 0-2.52 0-3.162.327a3 3 0 0 0-1.311 1.311C3 6.28 3 7.12 3 8.8v8.4c0 1.68 0 2.52.327 3.162a3 3 0 0 0 1.311 1.311C5.28 22 6.12 22 7.8 22Z';
+const CLOCK_PATH = 'M12 6v6l4 2m6-2c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2s10 4.477 10 10Z';
+const fieldIcon = (d: string) =>
+  `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='#80838a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='${d}'/></svg>`)}")`;
 const tone = (prefix: string): Tone => ({ bg: v(`${prefix}-bg`), text: v(`${prefix}-text`), border: v(`${prefix}-border`), solid: v(`${prefix}-solid`) });
 const mapKeys = <K extends string, T>(keys: K[], f: (k: K) => T) => Object.fromEntries(keys.map((k) => [k, f(k)])) as Record<K, T>;
 
@@ -222,10 +228,18 @@ export const theme = createTheme({
           '&.Mui-focused': { boxShadow: focusRing },
           '&.Mui-error .MuiOutlinedInput-notchedOutline': { borderColor: status.error.text },
         },
-        input: { padding: '10px 14px' },
+        input: {
+          padding: '10px 14px',
+          // Date / time fields (Untitled "Date picker" input): leading calendar or clock icon, no native trailing icon.
+          // The native picker indicator is stretched, invisible, over the whole field so a click anywhere opens it.
+          '&[type="date"], &[type="time"]': { paddingLeft: 42, background: `no-repeat 14px center / 20px 20px` },
+          '&[type="date"]': { backgroundImage: fieldIcon(CALENDAR_PATH) },
+          '&[type="time"]': { backgroundImage: fieldIcon(CLOCK_PATH) },
+          '&::-webkit-calendar-picker-indicator': { position: 'absolute', inset: 0, width: 'auto', height: 'auto', opacity: 0, cursor: 'pointer' },
+        },
         // The textarea carries the padding: no second one on the root (text sat 16px too low).
         multiline: { padding: 0 },
-        inputSizeSmall: { padding: '8px 12px', fontSize: 14 },
+        inputSizeSmall: { padding: '8px 12px', fontSize: 14, '&[type="date"], &[type="time"]': { paddingLeft: 38, backgroundPosition: '12px center' } },
       },
     },
     // Labels sit above the field (Untitled UI), not on the outline.
@@ -236,7 +250,11 @@ export const theme = createTheme({
       },
     },
     MuiFormLabel: {
-      styleOverrides: { root: { fontSize: 14, fontWeight: 500, color: gray[700], '&.Mui-focused': { color: gray[700] } } },
+      styleOverrides: {
+        root: { fontSize: 14, fontWeight: 500, color: gray[700], '&.Mui-focused': { color: gray[700] } },
+        // Required mark: brand colour, as in the Untitled input label.
+        asterisk: { color: brand.text, '&.Mui-error': { color: brand.text } },
+      },
     },
     MuiFormHelperText: { styleOverrides: { root: { marginLeft: 0, fontSize: 14, color: gray[600] } } },
     MuiTableCell: {
