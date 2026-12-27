@@ -170,7 +170,7 @@ export const theme = createTheme({
     button: { fontSize: 14, lineHeight: '20px', fontWeight: 600, textTransform: 'none' },
   },
   components: {
-    MuiCssBaseline: { styleOverrides: { body: { color: gray[900], fontSize: 14 } } },
+    MuiCssBaseline: { styleOverrides: { body: { color: gray[900], fontSize: 14 }, 'button, input, select, textarea': { fontFamily: 'inherit' } } },
     MuiButtonBase: { defaultProps: { disableRipple: true } },
     MuiButton: {
       defaultProps: { disableElevation: true },
