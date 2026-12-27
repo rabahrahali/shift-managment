@@ -150,7 +150,7 @@ export default function PlanningToolbar({ employees, withoutPlanning, shiftSelec
     </Tooltip>
   ) : (
     <SearchField value={search_} onChange={(v) => set({ search: v })} placeholder="Rechercher" autoFocus={compact && searchOpen}
-      onBlur={() => setSearchOpen(false)} sx={isMobile ? { flex: 1 } : { flex: compact ? '0 1 200px' : '1 1 180px', minWidth: 160 }} />
+      onBlur={() => setSearchOpen(false)} sx={isMobile ? { flex: 1 } : { flex: compact ? '0 1 200px' : '0 1 216px', minWidth: 160 }} />
   );
 
   const warningLabel = `${withoutPlanning} employé${withoutPlanning > 1 ? 's' : ''} sans planning`;

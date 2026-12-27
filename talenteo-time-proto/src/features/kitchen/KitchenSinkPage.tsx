@@ -103,13 +103,13 @@ export default function KitchenSinkPage() {
       <Section title="MonthCell (vue mois)">
         <Row>
           <Cell label="Horaire"><ShiftChip size="compact" color="blueLight" code="M" /></Cell>
-          <Cell label="Congé"><MonthCell view={{ kind: 'leave', absence: leave('Congé annuel', '2026-11-16', '2026-11-17') }} selected={false} conflict={false} /></Cell>
-          <Cell label="Maladie"><MonthCell view={{ kind: 'leave', absence: leave('Maladie', '2026-11-18', '2026-11-18') }} selected={false} conflict={false} /></Cell>
-          <Cell label="Repos"><MonthCell view={{ kind: 'rest', entry: entry('published') }} selected={false} conflict={false} /></Cell>
-          <Cell label="Repos brouillon"><MonthCell view={{ kind: 'rest', entry: entry('draft') }} selected={false} conflict={false} /></Cell>
-          <Cell label="Férié"><MonthCell view={{ kind: 'rest', entry: entry('published') }} holiday selected={false} conflict={false} /></Cell>
-          <Cell label="Non planifié"><MonthCell view={{ kind: 'unplanned' }} selected={false} conflict={false} /></Cell>
-          <Cell label="Hors contrat"><MonthCell view={{ kind: 'outOfContract' }} selected={false} conflict={false} /></Cell>
+          <Cell label="Congé"><MonthCell view={{ kind: 'leave', absence: leave('Congé annuel', '2026-11-16', '2026-11-17') }} selected={false} /></Cell>
+          <Cell label="Maladie"><MonthCell view={{ kind: 'leave', absence: leave('Maladie', '2026-11-18', '2026-11-18') }} selected={false} /></Cell>
+          <Cell label="Repos"><MonthCell view={{ kind: 'rest', entry: entry('published') }} selected={false} /></Cell>
+          <Cell label="Repos brouillon"><MonthCell view={{ kind: 'rest', entry: entry('draft') }} selected={false} /></Cell>
+          <Cell label="Férié"><MonthCell view={{ kind: 'rest', entry: entry('published') }} holiday selected={false} /></Cell>
+          <Cell label="Non planifié"><MonthCell view={{ kind: 'unplanned' }} selected={false} /></Cell>
+          <Cell label="Hors contrat"><MonthCell view={{ kind: 'outOfContract' }} selected={false} /></Cell>
         </Row>
       </Section>
 

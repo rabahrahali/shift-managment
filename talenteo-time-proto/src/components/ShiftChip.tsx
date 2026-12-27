@@ -24,13 +24,13 @@ export interface ShiftChipProps {
 /**
  * "Shift chip". `compact` is the code-only chip (month view, palettes, lists);
  * `default` is the planning cell block: code + alerts on line 1, hours on line 2.
- * Published = solid border, Draft = dashed border.
+ * Published = solid border, Draft = dashed border in the colour's solid tone.
  */
 export default function ShiftChip({
   code, color, size = 'default', hours, draft, selected, nextDay, conflict, punch, onClick, sx,
 }: ShiftChipProps) {
   const c = shiftColors[color];
-  const border = `1px ${draft ? 'dashed' : 'solid'} ${draft ? c.text : c.border}`;
+  const border = `1px ${draft ? 'dashed' : 'solid'} ${draft ? c.solid : c.border}`;
   // Selection ring: 2 px brand, 2 px away from the chip.
   const ring = selected ? { outline: `2px solid ${brand.focus}`, outlineOffset: 2 } : {};
 
