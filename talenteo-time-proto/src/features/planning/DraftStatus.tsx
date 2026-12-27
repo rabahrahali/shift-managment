@@ -23,9 +23,8 @@ const historyButton = (label: string, emptyLabel: string, enabled: boolean, onCl
  * Draft controls (planning header): pill "n modifications non publiées" whose ✕ abandons
  * the drafts (with confirmation), then undo / redo (session history). Nothing once all is published.
  */
-export default function DraftStatus({ short: shortProp }: { short?: boolean }) {
+export default function DraftStatus() {
   const isMobile = useIsMobile();
-  const short = !!shortProp && !isMobile; // short label: compact desktop or side panel open
   const drafts = useAppStore((s) => s.schedule.filter((e) => e.status === 'draft').length);
   const canUndo = usePlanningHistory((h) => h.past.length > 0);
   const canRedo = usePlanningHistory((h) => h.future.length > 0);
@@ -58,9 +57,10 @@ export default function DraftStatus({ short: shortProp }: { short?: boolean }) {
   );
 
   // Figma "Draft controls" (10289:238176): a warning pill whose ✕ abandons the drafts (with confirmation), then undo / redo.
-  // Desktop: 40 px, full label; phone or narrowed header (side panel open): 36 px on the phone, the count only.
+  // Desktop: 40 px, always the full label (Figma 10363:227732: with the side panel open the actions wrap under the title);
+  // phone: 36 px, the count only.
   const size = isMobile ? 36 : 40;
-  const countOnly = isMobile || short;
+  const countOnly = isMobile;
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
       {drafts > 0 && (

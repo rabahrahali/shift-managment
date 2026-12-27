@@ -160,7 +160,7 @@ export default function PlanningPage() {
         title="Planning"
         actions={(
           <>
-            <DraftStatus short={!wide || panelOpen} />
+            <DraftStatus />
             {isMobile ? (
               // Mobile (Figma): draft pill + history left, icon-only "Affecter un modèle" and a small Publier right.
               <Box sx={{ display: 'flex', gap: 2, ml: 'auto' }}>

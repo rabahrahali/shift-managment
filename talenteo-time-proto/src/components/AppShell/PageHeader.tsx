@@ -58,10 +58,19 @@ export default function PageHeader({ title, crumbs, actions, hideTitle }: Props)
   return (
     <Box sx={{ mb: isMobile ? 4 : 8 }}>
       {nav}
-      <Box sx={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', alignItems: isMobile ? 'flex-start' : 'center', gap: 4 }}>
-        <Typography variant="h1" sx={{ flex: 1, ...(isMobile && { fontSize: 20, lineHeight: '30px' }) }}>{title}</Typography>
-        {actions && <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap', width: isMobile ? '100%' : 'auto' }}>{actions}</Box>}
-      </Box>
+      {isMobile ? (
+        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+          <Typography variant="h1" sx={{ fontSize: 20, lineHeight: '30px' }}>{title}</Typography>
+          {actions && <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap', width: '100%' }}>{actions}</Box>}
+        </Box>
+      ) : (
+        // Figma "Page header" · Content: wraps, aligned right and bottom. The title keeps at least 320 px; when the
+        // actions don't fit beside it (e.g. side panel open) they drop to their own line, right-aligned (20 px row gap).
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'flex-end', columnGap: 4, rowGap: 5 }}>
+          <Typography variant="h1" sx={{ flex: '1 0 0', minWidth: 320 }}>{title}</Typography>
+          {actions && <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexShrink: 0 }}>{actions}</Box>}
+        </Box>
+      )}
     </Box>
   );
 }
