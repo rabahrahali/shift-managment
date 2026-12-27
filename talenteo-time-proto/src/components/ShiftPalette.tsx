@@ -24,8 +24,8 @@ const pillSx = (on: boolean) => ({
 });
 
 export const RestIcon = () => (
-  <Box component="span" sx={{ width: 28, height: 22, display: 'grid', placeItems: 'center', borderRadius: '6px', border: 1, borderColor: 'grey.200', bgcolor: 'grey.50', color: 'grey.600' }}>
-    <Moon01 width={14} height={14} />
+  <Box component="span" sx={{ width: 30, height: 22, flexShrink: 0, display: 'grid', placeItems: 'center', borderRadius: '6px', border: 1, borderColor: 'grey.200', bgcolor: 'grey.50', color: 'grey.600' }}>
+    <Moon01 width={12} height={12} />
   </Box>
 );
 

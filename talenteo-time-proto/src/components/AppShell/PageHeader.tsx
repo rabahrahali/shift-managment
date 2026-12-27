@@ -18,7 +18,7 @@ interface Props {
 /** Breadcrumb + page title + primary actions. On mobile the actions wrap under the title. */
 export default function PageHeader({ title, crumbs, actions, hideTitle }: Props) {
   const isMobile = useIsMobile();
-  const trail = crumbs ?? [{ label: 'Gestion du temps' }, { label: title }];
+  const trail = crumbs ?? [{ label: 'Accueil' }, { label: title }];
   const back = [...trail].reverse().find((c) => c.to);
 
   const nav = isMobile ? (
@@ -35,9 +35,9 @@ export default function PageHeader({ title, crumbs, actions, hideTitle }: Props)
         return (
           <Box key={c.label} sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             {c.to && !last ? (
-              <Link component={RouterLink} to={c.to} underline="hover" sx={{ fontSize: 14, fontWeight: 500, color: 'grey.600' }}>{c.label}</Link>
+              <Link component={RouterLink} to={c.to} underline="none" sx={{ px: 2, py: 1, borderRadius: '6px', fontSize: 14, lineHeight: '20px', fontWeight: 600, color: 'grey.600', '&:hover': { bgcolor: 'grey.50', color: 'grey.700' } }}>{c.label}</Link>
             ) : (
-              <Typography sx={{ fontSize: 14, fontWeight: last ? 600 : 500, color: last ? 'brand.text' : 'grey.600' }}>{c.label}</Typography>
+              <Typography sx={{ px: 2, py: 1, fontSize: 14, lineHeight: '20px', fontWeight: 600, color: last ? 'brand.text' : 'grey.600' }}>{c.label}</Typography>
             )}
             {!last && <Box component={ChevronRight} sx={{ width: 16, height: 16, color: 'grey.300' }} />}
           </Box>

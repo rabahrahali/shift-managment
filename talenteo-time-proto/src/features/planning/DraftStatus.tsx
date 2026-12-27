@@ -5,14 +5,14 @@ import ConfirmDialog from '../../components/ConfirmDialog';
 import { toast } from '../../components/toast';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useAppStore, usePlanningHistory } from '../../store/useAppStore';
-import { focusRing, status } from '../../theme';
+import { focusRing, warningFg } from '../../theme';
 
 const historyButton = (label: string, emptyLabel: string, enabled: boolean, onClick: () => void, icon: React.ReactNode) => (
   <Tooltip title={enabled ? label : emptyLabel} arrow>
     {/* span: a disabled button still shows its tooltip */}
     <Box component="span" sx={{ display: 'inline-flex' }}>
       <IconButton aria-label={label} disabled={!enabled} onClick={onClick}
-        sx={{ width: 40, height: 40, p: '10px', borderRadius: '8px', color: 'grey.700', '&:hover': { bgcolor: 'grey.50' }, '&.Mui-disabled': { color: 'grey.300' }, '& svg': { width: 20, height: 20 } }}>
+        sx={{ width: 40, height: 40, p: '10px', borderRadius: '8px', color: 'grey.700', '&:hover': { bgcolor: 'grey.50' }, '&.Mui-disabled': { color: 'grey.400' }, '& svg': { width: 20, height: 20 } }}>
         {icon}
       </IconButton>
     </Box>
@@ -38,30 +38,28 @@ export default function DraftStatus({ short: shortProp }: { short?: boolean }) {
     toast.success('Modifications abandonnées', 'Le planning est revenu à la dernière version publiée.');
   };
 
-  const tone = drafts ? status.warning : status.success;
   const s = drafts > 1 ? 's' : '';
-  const label = !drafts
-    ? 'Tout est publié'
-    : short ? `${drafts} non publiée${s}` : `${drafts} modification${s} non publiée${s}`;
+  const label = short ? `${drafts} non publiée${s}` : `${drafts} modification${s} non publiée${s}`;
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, minWidth: 0, ...(isMobile && { width: '100%' }) }}>
-      {/* Badge: warning while drafts exist (✕ abandons them), success once everything is published */}
-      <Box role="status" sx={{
-        display: 'flex', alignItems: 'center', gap: '2px', minWidth: 0,
-        pl: '10px', pr: drafts ? '6px' : '10px', py: '4px',
-        bgcolor: tone.bg, border: 1, borderColor: tone.border, borderRadius: '8px',
-      }}>
-        <Typography variant="body2" noWrap sx={{ color: tone.text, fontWeight: 500 }}>{label}</Typography>
-        {drafts > 0 && (
-          <Tooltip title="Abandonner les modifications" arrow>
-            <ButtonBase aria-label="Abandonner les modifications" onClick={() => setConfirm(true)}
-              sx={{ p: '2px', borderRadius: '3px', color: tone.text, flexShrink: 0, '&:hover': { bgcolor: tone.border }, '&.Mui-focusVisible': { boxShadow: focusRing }, '& svg': { width: 12, height: 12 } }}>
-              <XClose />
-            </ButtonBase>
-          </Tooltip>
-        )}
-      </Box>
+      {/* Link-style warning (Figma "Draft controls"): the label and its ✕ abandon the drafts, with confirmation.
+          Once everything is published only the history buttons remain. */}
+      {drafts > 0 ? (
+        <Tooltip title="Abandonner les modifications" arrow>
+          <ButtonBase role="status" aria-label={`${label} : abandonner les modifications`} onClick={() => setConfirm(true)}
+            sx={{
+              display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, borderRadius: '4px', color: warningFg,
+              fontSize: 14, lineHeight: '20px', fontWeight: 600, '&:hover .label': { textDecorationThickness: 2 },
+              '&.Mui-focusVisible': { boxShadow: focusRing }, '& svg': { width: 20, height: 20, flexShrink: 0 },
+            }}>
+            <Box component="span" className="label" sx={{ textDecoration: 'underline', textUnderlineOffset: 3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</Box>
+            <XClose />
+          </ButtonBase>
+        </Tooltip>
+      ) : (
+        <Typography role="status" variant="body2" noWrap sx={{ color: 'grey.600', fontWeight: 600 }}>Tout est publié</Typography>
+      )}
       <Box aria-hidden sx={{ width: '1px', height: 24, bgcolor: 'grey.200', flexShrink: 0 }} />
       <Box sx={{ display: 'flex', gap: '2px', ...(isMobile && { ml: 'auto', mr: '-10px' }) }}>
         {historyButton('Annuler (Ctrl+Z)', 'Rien à annuler', canUndo, undo, <ReverseLeft />)}

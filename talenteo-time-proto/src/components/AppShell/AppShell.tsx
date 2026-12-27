@@ -9,13 +9,15 @@ import { SIDE_PANEL_WIDTH } from '../SidePanel';
 
 export default function AppShell() {
   const isMobile = useIsMobile();
-  const { sidebarCollapsed, toggleSidebar, panelDocked } = useUiStore();
+  const { sidebarCollapsed, toggleSidebar, panelDocked: docked, wideContent } = useUiStore();
   const [drawerOpen, setDrawerOpen] = useState(false);
   // Between 769 and 1279px the sidebar starts collapsed to leave room for the content.
   // Expanding it there lasts for the session only; the saved preference is for wide screens.
   const compact = useIsCompactDesktop();
   const [compactOpen, setCompactOpen] = useState(false);
   // While a side panel is docked (planning), the sidebar collapses too; expanding it lasts until the panel closes.
+  // The month view (wide content) collapses it the same way.
+  const panelDocked = docked || wideContent;
   const [dockOpen, setDockOpen] = useState(false);
   const [wasDocked, setWasDocked] = useState(panelDocked);
   if (wasDocked !== panelDocked) { setWasDocked(panelDocked); setDockOpen(false); }
@@ -40,7 +42,7 @@ export default function AppShell() {
           <Sidebar collapsed={collapsed} onToggle={toggle} />
         </Box>
       )}
-      <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', pr: panelDocked ? `${SIDE_PANEL_WIDTH}px` : 0, transition: 'padding 200ms' }}>
+      <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', pr: docked ? `${SIDE_PANEL_WIDTH}px` : 0, transition: 'padding 200ms' }}>
         <TopBar isMobile={isMobile} onMenu={() => setDrawerOpen(true)} />
         <Box component="main" sx={{ flex: 1, minWidth: 0, px: isMobile ? 4 : 8, pt: isMobile ? 5 : 8, pb: 10 }}>
           <Outlet />

@@ -10,7 +10,8 @@ export interface NavItem {
   label: string;
   icon: Icon | 'ai';
   hasChildren?: boolean; // shows a chevron (sections outside the prototype)
-  children?: { label: string; to: string }[];
+  /** Sub-pages; an entry without `to` is outside the prototype (shown, not clickable). */
+  children?: { label: string; to?: string }[];
   /** Direct link (employee space). */
   to?: string;
 }
@@ -19,14 +20,14 @@ export interface NavItem {
 export const navItems: NavItem[] = [
   { label: 'Accueil', icon: HomeLine },
   { label: 'Talenteo AI', icon: 'ai' },
-  { label: 'Employés', icon: Users01, to: '/employes' },
+  { label: 'Employés', icon: Users01, to: '/employes', hasChildren: true },
   {
     label: 'Gestion du Temps',
     icon: Clock,
     children: [
+      { label: 'Présence' },
       { label: 'Planning', to: '/planning' },
       { label: 'Modèles de planning', to: '/modeles' },
-      { label: 'Horaires de travail', to: '/horaires' },
     ],
   },
   { label: 'Congé et Absence', icon: Umbrella03, hasChildren: true },
@@ -40,7 +41,7 @@ export const navItems: NavItem[] = [
 
 /** Page title for the breadcrumb, from the current path. */
 export const pageLabel = (pathname: string) =>
-  navItems[3].children!.find((c) => pathname.startsWith(c.to))?.label ?? '';
+  [...navItems[3].children!, { label: 'Horaires de travail', to: '/horaires' }].find((c) => c.to && pathname.startsWith(c.to))?.label ?? '';
 
 /** "Mon espace": the employee's own menu. Only "Mon planning" is functional. */
 export const employeeNavItems: NavItem[] = [

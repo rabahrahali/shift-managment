@@ -21,6 +21,8 @@ interface Tokens {
   status: Record<StatusKey, Tone>;
   shift: Record<ShiftColorKey, Tone>;
   shadowAlpha: number;
+  /** text-warning-primary (600): link-style warnings ("6 modifications non publiées"). */
+  warningFg: string;
 }
 
 const shiftSolids: Record<ShiftColorKey, string> = {
@@ -51,6 +53,7 @@ const lightTokens: Tokens = {
     pink: { bg: '#FDF2FA', text: '#C11574', border: '#FCCEEE', solid: '#EE46BC' },
   },
   shadowAlpha: 1,
+  warningFg: '#DC6803',
 };
 
 const darkTokens: Tokens = {
@@ -70,6 +73,7 @@ const darkTokens: Tokens = {
     bg: alpha(solid, 0.14), text: lighten(solid, 0.4), border: alpha(solid, 0.4), solid,
   }])) as Record<ShiftColorKey, Tone>,
   shadowAlpha: 3,
+  warningFg: '#FDB022',
 };
 
 const v = (name: string) => `var(--tal-${name})`;
@@ -82,6 +86,7 @@ export const white = v('surface');
 export const brand = mapKeys(Object.keys(lightTokens.brand) as BrandKey[], (k) => v(`brand-${k}`));
 /** Very light brand wash for the selected day column / day tab. */
 export const brandTint = v('brand-tint');
+export const warningFg = v('warning-fg');
 export const status = mapKeys(Object.keys(lightTokens.status) as StatusKey[], (k) => tone(`status-${k}`));
 export const shiftColors = mapKeys(Object.keys(shiftSolids) as ShiftColorKey[], (k) => tone(`shift-${k}`));
 
@@ -102,6 +107,7 @@ export const hatch = `repeating-linear-gradient(135deg, ${gray[100]} 0 4px, ${gr
 const cssVars = (t: Tokens) => {
   const out: Record<string, string> = {
     '--tal-surface': t.surface,
+    '--tal-warning-fg': t.warningFg,
     '--tal-brand-tint': alpha(t.brand.focus, 0.06),
     '--tal-brand-ring': alpha(t.brand.focus, 0.24),
     '--tal-shadow-1': `rgba(0, 0, 0, ${0.05 * t.shadowAlpha})`,

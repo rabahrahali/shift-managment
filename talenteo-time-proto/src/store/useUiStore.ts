@@ -8,6 +8,9 @@ interface UiState {
   /** A side panel is docked next to the page: the sidebar collapses to make room. */
   panelDocked: boolean;
   setPanelDocked: (docked: boolean) => void;
+  /** A page needs the full width (planning month view): the sidebar collapses like for a docked panel. */
+  wideContent: boolean;
+  setWideContent: (wide: boolean) => void;
 }
 
 export const useUiStore = create<UiState>()(
@@ -17,6 +20,8 @@ export const useUiStore = create<UiState>()(
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
       panelDocked: false,
       setPanelDocked: (panelDocked) => set({ panelDocked }),
+      wideContent: false,
+      setWideContent: (wideContent) => set({ wideContent }),
     }),
     { name: 'talenteo-time-proto-ui', partialize: (s) => ({ sidebarCollapsed: s.sidebarCollapsed }) },
   ),

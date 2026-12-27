@@ -77,7 +77,7 @@ export default function MonthGrid({ employees, days, idx, onCell, onPaint, onDay
                     aria-current={today ? 'date' : undefined}
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onDay(d); } }}
                     sx={{
-                      ...th, p: 0, position: 'relative', textAlign: 'center', cursor: 'pointer', borderLeft: `1px solid ${gray[200]}`, bgcolor: colBg(d), ...(d === activeDate && { boxShadow: `inset 0 -2px 0 ${brand.focus}` }),
+                      ...th, p: 0, position: 'relative', textAlign: 'center', cursor: 'pointer', borderLeft: `1px solid ${gray[200]}`, bgcolor: colBg(d),
                       borderBottom: th.borderBottom,
                       '&:hover': { bgcolor: brandTint }, '&:focus-visible': { outline: `2px solid ${brand.focus}`, outlineOffset: -2 },
                     }}>

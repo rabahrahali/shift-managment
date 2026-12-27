@@ -148,6 +148,10 @@ export default function PlanningPage() {
   const setPanelDocked = useUiStore((s) => s.setPanelDocked);
   useEffect(() => { setPanelDocked(panelOpen); }, [panelOpen, setPanelDocked]);
   useEffect(() => () => setPanelDocked(false), [setPanelDocked]);
+  // Month view (Figma "Planning · Mois"): the sidebar collapses to its icon rail to give the 31 days room.
+  const setWideContent = useUiStore((s) => s.setWideContent);
+  useEffect(() => { setWideContent(view === 'month' && !isMobile); }, [view, isMobile, setWideContent]);
+  useEffect(() => () => setWideContent(false), [setWideContent]);
 
   return (
     <Box>
@@ -156,7 +160,7 @@ export default function PlanningPage() {
         actions={(
           <>
             {!isMobile && <DraftStatus short={!wide || panelOpen} />}
-            <Button variant="outlined" startIcon={<CalendarPlus01 />} sx={{ flex: isMobile ? 1 : 'none', whiteSpace: 'nowrap', ...(isMobile && { px: 3 }) }} onClick={() => set({ assign: { open: true, key: Date.now() } })}>Affecter</Button>
+            <Button variant="outlined" startIcon={<CalendarPlus01 />} sx={{ flex: isMobile ? 1 : 'none', whiteSpace: 'nowrap', ...(isMobile && { px: 3 }) }} onClick={() => set({ assign: { open: true, key: Date.now() } })}>{isMobile ? 'Affecter' : 'Affecter un modèle'}</Button>
             <Button variant="contained" startIcon={<Send01 />} disabled={!drafts} onClick={() => set({ publishOpen: true })} sx={{ flex: isMobile ? 1 : 'none' }}>
               Publier
             </Button>
@@ -166,6 +170,7 @@ export default function PlanningPage() {
       {/* Mobile: draft controls as a full-width bar under the header */}
       {isMobile && <Box sx={{ mb: 4 }}><DraftStatus /></Box>}
       <PlanningToolbar
+        compact={panelOpen}
         employees={employees}
         withoutPlanning={withoutPlanning.length}
         shiftSelect={(
@@ -176,7 +181,7 @@ export default function PlanningPage() {
             open={selectOpen}
             onOpenChange={onSelectOpen}
             attention={!!pending}
-            sx={isMobile ? { width: '100%' } : { width: 240, flexShrink: 0 }}
+            sx={paintId ? (isMobile ? { width: '100%' } : { width: 240, flexShrink: 0 }) : (isMobile ? { alignSelf: 'flex-start' } : undefined)}
           />
         )}
       />

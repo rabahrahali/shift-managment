@@ -107,13 +107,15 @@ export default function Sidebar({ collapsed = false, onToggle, onNavigate }: Pro
             const linkActive = pathname.startsWith(item.to);
             const link = (
               <ButtonBase component={NavLink} to={item.to} onClick={onNavigate} sx={itemSx(linkActive, collapsed)} aria-current={linkActive ? 'page' : undefined}>
-                <ItemIcon icon={item.icon} />{!collapsed && item.label}
+                <ItemIcon icon={item.icon} />
+                {!collapsed && <Box sx={{ flex: 1 }}>{item.label}</Box>}
+                {!collapsed && item.hasChildren && <Box component={ChevronDown} sx={{ width: '16px !important' }} />}
               </ButtonBase>
             );
             return <Box key={item.label}>{collapsed ? <Tooltip title={item.label} placement="right">{link}</Tooltip> : link}</Box>;
           }
           const isTime = !!item.children;
-          const active = isTime && item.children!.some((c) => pathname.startsWith(c.to));
+          const active = isTime && item.children!.some((c) => !!c.to && pathname.startsWith(c.to));
           const button = (
             <ButtonBase
               sx={itemSx(active, collapsed)}
@@ -133,21 +135,16 @@ export default function Sidebar({ collapsed = false, onToggle, onNavigate }: Pro
               {isTime && !collapsed && (
                 <Collapse in={timeOpen}>
                   <Box sx={{ ml: 5.5, pl: 3, my: 1, borderLeft: 1, borderColor: 'grey.200', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                    {item.children!.map((c) => (
-                      <ButtonBase
-                        key={c.to}
-                        component={NavLink}
-                        to={c.to}
-                        onClick={onNavigate}
-                        sx={{
-                          justifyContent: 'flex-start', px: 3, py: 2, borderRadius: '8px', fontSize: 14, fontWeight: 600,
-                          color: 'grey.700', '&:hover': { bgcolor: 'grey.50' },
-                          '&.active': { color: 'brand.text', bgcolor: 'grey.50' },
-                        }}
-                      >
-                        {c.label}
-                      </ButtonBase>
-                    ))}
+                    {item.children!.map((c) => {
+                      const sx = {
+                        justifyContent: 'flex-start', px: 3, py: 2, borderRadius: '8px', fontSize: 14, fontWeight: 600,
+                        color: 'grey.700', '&:hover': { bgcolor: 'grey.50' },
+                        '&.active': { color: 'brand.text', bgcolor: 'grey.50' },
+                      } as const;
+                      return c.to
+                        ? <ButtonBase key={c.label} component={NavLink} to={c.to} onClick={onNavigate} sx={sx}>{c.label}</ButtonBase>
+                        : <ButtonBase key={c.label} sx={sx}>{c.label}</ButtonBase>;
+                    })}
                   </Box>
                 </Collapse>
               )}

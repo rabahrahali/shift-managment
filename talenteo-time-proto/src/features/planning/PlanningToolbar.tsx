@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Badge, Box, Button, Divider, FormControlLabel, IconButton, Menu, MenuItem, Popover, Switch, TextField, Tooltip } from '@mui/material';
-import { AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronRight, FilterLines, Settings04 } from '@untitled-ui/icons-react';
+import { AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronRight, FilterLines, SearchLg, Settings04 } from '@untitled-ui/icons-react';
 import SearchField from '../../components/SearchField';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { shadows, status } from '../../theme';
@@ -16,18 +16,21 @@ interface Props {
   withoutPlanning: number;
   /** The "Sélecteur d’horaire", placed next to Filtres. */
   shiftSelect: ReactNode;
+  /** Side panel docked: the search shrinks to an icon button (Figma "Planning · Jour sélectionné"). */
+  compact?: boolean;
 }
 
 export const VIEW_KEY = 'talenteo-planning-view';
 
 const uniq = (xs: string[]) => [...new Set(xs)].sort((a, b) => a.localeCompare(b, 'fr'));
 
-export default function PlanningToolbar({ employees, withoutPlanning, shiftSelect }: Props) {
+export default function PlanningToolbar({ employees, withoutPlanning, shiftSelect, compact }: Props) {
   const isMobile = useIsMobile();
-  const { view, weekStart, month, mobileDay, selection, search, filters, groupBy, set } = usePlanningUi();
+  const { view, weekStart, month, mobileDay, selection, search: search_, filters, groupBy, set } = usePlanningUi();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [viewAnchor, setViewAnchor] = useState<HTMLElement | null>(null);
   const [groupAnchor, setGroupAnchor] = useState<HTMLElement | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
   const active = [filters.site, filters.department, filters.team].filter(Boolean).length + Number(filters.withoutPlanning);
 
   const goWeek = (start: string) => set({ weekStart: start, mobileDay: start, selection: null });
@@ -98,6 +101,18 @@ export default function PlanningToolbar({ employees, withoutPlanning, shiftSelec
   );
 
   // "Vue" menu: Semaine · Mois.
+  const viewList = (
+    <Menu anchorEl={viewAnchor} open={!!viewAnchor} onClose={() => setViewAnchor(null)}
+      anchorOrigin={{ vertical: 'bottom', horizontal: isMobile ? 'left' : 'right' }} transformOrigin={{ vertical: 'top', horizontal: isMobile ? 'left' : 'right' }}
+      slotProps={{ paper: { sx: { mt: 1, minWidth: 180 } } }}>
+      {(['week', 'month'] as const).map((v) => (
+        <MenuItem key={v} selected={v === view} onClick={() => onView(v)} sx={{ gap: 2, mx: 1, borderRadius: '6px', fontSize: 14, fontWeight: 500 }}>
+          <Box sx={{ flex: 1 }}>{v === 'week' ? 'Semaine' : 'Mois'}</Box>
+          {v === view && <Box component={Check} sx={{ width: 20, height: 20, color: 'brand.text' }} />}
+        </MenuItem>
+      ))}
+    </Menu>
+  );
   const viewMenu = (
     <>
       <Button variant="outlined" endIcon={<ChevronDown />} onClick={(e) => setViewAnchor(e.currentTarget)} aria-haspopup="menu" aria-label={`Vue : ${view === 'month' ? 'Mois' : 'Semaine'}`}
@@ -105,18 +120,38 @@ export default function PlanningToolbar({ employees, withoutPlanning, shiftSelec
         sx={{ flexShrink: 0, justifyContent: 'space-between', ...(isMobile ? { flex: 1, justifyContent: 'center' } : { width: 112 }) }}>
         {view === 'month' ? 'Mois' : 'Semaine'}
       </Button>
-      <Menu anchorEl={viewAnchor} open={!!viewAnchor} onClose={() => setViewAnchor(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        slotProps={{ paper: { sx: { mt: 1, minWidth: 180 } } }}>
-        {(['week', 'month'] as const).map((v) => (
-          <MenuItem key={v} selected={v === view} onClick={() => onView(v)} sx={{ gap: 2, mx: 1, borderRadius: '6px', fontSize: 14, fontWeight: 500 }}>
-            <Box sx={{ flex: 1 }}>{v === 'week' ? 'Semaine' : 'Mois'}</Box>
-            {v === view && <Box component={Check} sx={{ width: 20, height: 20, color: 'brand.text' }} />}
-          </MenuItem>
-        ))}
-      </Menu>
+      {viewList}
     </>
   );
-  const today = <Button variant="outlined" onClick={goToday} sx={{ flexShrink: 0 }}>Aujourd’hui</Button>;
+  const today = <Button variant="outlined" onClick={goToday} sx={{ flexShrink: 0, ...(isMobile && { height: 36, px: 3 }) }}>Aujourd’hui</Button>;
+
+  // Mobile "Navigation" row: "Novembre 2026 ▾" (Choix de la vue: Semaine · Mois), ‹ ›, Aujourd’hui.
+  const tertiary = { height: 36, borderRadius: '8px', color: 'grey.600', '&:hover': { bgcolor: 'grey.50' } } as const;
+  const mobileNav = (
+    <Box sx={{ display: 'flex', alignItems: 'center' }}>
+      <Button onClick={(e) => setViewAnchor(e.currentTarget)} aria-haspopup="menu" aria-label={`Choix de la vue : ${view === 'month' ? 'Mois' : 'Semaine'}`}
+        endIcon={<ChevronDown />} sx={{ ...tertiary, px: 3, fontSize: 15, fontWeight: 600, textTransform: 'none', '& .MuiButton-endIcon': { ml: 1 } }}>
+        {fmtMonth(view === 'month' ? month : mobileDay)}
+      </Button>
+      <Box sx={{ flex: 1, minWidth: 4 }} />
+      <IconButton aria-label={view === 'month' ? 'Mois précédent' : 'Semaine précédente'} onClick={() => step(-1)} sx={{ ...tertiary, width: 36 }}><ChevronLeft width={20} height={20} /></IconButton>
+      <IconButton aria-label={view === 'month' ? 'Mois suivant' : 'Semaine suivante'} onClick={() => step(1)} sx={{ ...tertiary, width: 36 }}><ChevronRight width={20} height={20} /></IconButton>
+      {today}
+    </Box>
+  );
+
+  // Search: fills the free space; with the side panel docked it collapses to an icon button.
+  const search = compact && !searchOpen && !search_ ? (
+    <Tooltip title="Rechercher">
+      <IconButton aria-label="Rechercher" onClick={() => setSearchOpen(true)}
+        sx={{ width: 40, height: 40, border: 1, borderColor: 'grey.300', borderRadius: '8px', color: 'grey.700', boxShadow: shadows.xs, flexShrink: 0 }}>
+        <SearchLg width={20} height={20} />
+      </IconButton>
+    </Tooltip>
+  ) : (
+    <SearchField value={search_} onChange={(v) => set({ search: v })} placeholder="Rechercher" autoFocus={compact && searchOpen}
+      onBlur={() => setSearchOpen(false)} sx={isMobile ? { flex: 1 } : { flex: compact ? '0 1 200px' : '1 1 180px', minWidth: 160 }} />
+  );
 
   const warningLabel = `${withoutPlanning} employé${withoutPlanning > 1 ? 's' : ''} sans planning`;
 
@@ -125,17 +160,17 @@ export default function PlanningToolbar({ employees, withoutPlanning, shiftSelec
       {isMobile ? (
         <>
           <Box sx={{ display: 'flex', gap: 2 }}>
-            <SearchField value={search} onChange={(v) => set({ search: v })} placeholder="Rechercher un employé" sx={{ flex: 1 }} />
+            {search}
             {filterButton}
             {groupButton}
           </Box>
+          {mobileNav}
           {shiftSelect}
-          <Box sx={{ display: 'flex', gap: 2 }}>{dateNav}{today}</Box>
-          {viewMenu}
+          {viewList}
         </>
       ) : (
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px 16px' }}>
-          <SearchField value={search} onChange={(v) => set({ search: v })} placeholder="Rechercher un employé" sx={{ width: 208, flexShrink: 0 }} />
+          {search}
           {filterButton}
           {groupButton}
           {shiftSelect}

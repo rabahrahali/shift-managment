@@ -3,7 +3,7 @@ import { Fragment, useEffect, useRef } from 'react';
 import { Box, Typography } from '@mui/material';
 import dayjs from 'dayjs';
 import { brand, brandTint, gray } from '../../theme';
-import { HOLIDAYS, TODAY, isWeekend, fmtDayHeader } from '../../domain/time';
+import { HOLIDAYS, TODAY, isWeekend, fmtMonthShort, fmtWeekday } from '../../domain/time';
 import { cellView, restAlert, weekHours } from '../../domain/planning';
 import type { CellView, PlanningIndex } from '../../domain/planning';
 import type { Employee } from '../../data/types';
@@ -49,7 +49,7 @@ export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay,
   const colBg = (d: string) => (d === activeDate ? brandTint : HOLIDAYS[d] ? gray[100] : 'transparent');
 
   const stickySx = { position: 'sticky', left: 0, zIndex: 2, bgcolor: 'background.paper', borderRight: `1px solid ${gray[200]}` } as const;
-  const th = { height: 56, p: 2, borderBottom: `1px solid ${gray[200]}`, textAlign: 'left', fontSize: 12, lineHeight: '18px', fontWeight: 600, whiteSpace: 'nowrap' } as const;
+  const th = { height: 56, px: 2, py: '6px', borderBottom: `1px solid ${gray[200]}`, textAlign: 'left', fontSize: 12, lineHeight: '18px', fontWeight: 600, whiteSpace: 'nowrap' } as const;
 
   return (
     <Box sx={{ border: 1, borderColor: 'grey.200', borderRadius: '12px', overflow: 'hidden', bgcolor: 'background.paper' }}>
@@ -64,7 +64,6 @@ export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay,
               <Box component="th" sx={{ ...th, ...stickySx, zIndex: 3, px: 6, fontWeight: 500, color: 'grey.600' }}>Employé</Box>
               {days.map((d) => {
                 const today = d === TODAY;
-                const active = d === activeDate;
                 const holiday = HOLIDAYS[d];
                 // "Schedule day header" · Week: date, then a note (Aujourd'hui, Férié · name, Week-end).
                 const note = today ? 'Aujourd’hui' : holiday ? `Férié · ${holiday}` : isWeekend(d) ? 'Week-end' : '';
@@ -75,11 +74,18 @@ export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay,
                     sx={{
                       ...th, position: 'relative', cursor: 'pointer', borderLeft: `1px solid ${gray[200]}`, '&:focus-visible': { outline: `2px solid ${brand.focus}`, outlineOffset: -2 },
                       bgcolor: colBg(d), '&:hover': { bgcolor: brandTint },
-                      // Selected day: brand tint + bar under the header.
-                      ...(active && { boxShadow: `inset 0 -2px 0 ${brand.focus}` }),
                     }}>
-                    <Box sx={{ color: today ? 'brand.text' : 'grey.700' }}>{fmtDayHeader(d)}</Box>
-                    {note && <Box sx={{ mt: '2px', fontWeight: 400, color: today ? 'brand.text' : 'grey.600', overflow: 'hidden', textOverflow: 'ellipsis' }}>{note}</Box>}
+                    {/* "Dim 15 nov.": weekday and month regular, the date number semibold (in a brand circle today). */}
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, height: 24, fontWeight: 400, color: today ? 'brand.text' : 'grey.600', whiteSpace: 'nowrap' }}>
+                      <span>{fmtWeekday(d)}</span>
+                      <Box component="span" sx={{
+                        fontWeight: 600, ...(today
+                          ? { minWidth: 24, height: 24, px: '6px', borderRadius: '999px', bgcolor: 'brand.text', color: '#fff', display: 'grid', placeItems: 'center' }
+                          : { color: 'grey.700' }),
+                      }}>{dayjs(d).format('D')}</Box>
+                      <span>{fmtMonthShort(d)}</span>
+                    </Box>
+                    {note && <Box sx={{ fontWeight: 400, color: today ? 'brand.text' : 'grey.600', overflow: 'hidden', textOverflow: 'ellipsis' }}>{note}</Box>}
                   </Box>
                 );
               })}

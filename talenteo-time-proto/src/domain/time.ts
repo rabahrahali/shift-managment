@@ -86,6 +86,10 @@ export const fmtLongDate = (d: string) => {
 export const isWeekend = (d: string) => [5, 6].includes(dayjs(d).day()); // Fri–Sat (Algeria)
 
 /** Grid column header, as in Figma: "Dim 15 nov." */
+/** "Dim" (week header weekday, capitalised, no dot). */
+export const fmtWeekday = (d: string) => { const w = dayjs(d).format('ddd').replace(/\.$/, ''); return w.charAt(0).toUpperCase() + w.slice(1); };
+/** "nov." (week header month). */
+export const fmtMonthShort = (d: string) => dayjs(d).format('MMM');
 export const fmtDayHeader = (d: string) => {
   const s = dayjs(d).format('ddd D MMM').replace(/^(\p{L}+)\./u, '$1');
   return s.charAt(0).toUpperCase() + s.slice(1);
