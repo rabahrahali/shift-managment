@@ -46,7 +46,7 @@ export default function DayPanel({ date, employees, idx, onClose }: Props) {
       <Typography variant="subtitle2" sx={{ color: 'grey.900', mb: 3 }}>Effectif du jour</Typography>
       <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
         {[...counts.values()].map(({ shift, n, drafts }) => (
-          <HeadcountTile key={shift.id} label={`${shift.name} (${shift.code})`} value={n} sub={drafts ? `dont ${drafts} brouillon${drafts > 1 ? 's' : ''}` : undefined} />
+          <HeadcountTile key={shift.id} label={`${shift.name.replace("Journée standard", "Journée std")} (${shift.code})`} value={n} sub={drafts ? `dont ${drafts} brouillon${drafts > 1 ? 's' : ''}` : undefined} />
         ))}
         <HeadcountTile label="Absents" value={absents.length} variant="success" />
         <HeadcountTile label="Non planifiés" value={unplanned} variant="warning" />

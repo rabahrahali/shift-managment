@@ -10,7 +10,6 @@ import type { BadgeTone } from '../../components/StatusBadge';
 import EmployeeAvatar from '../../components/EmployeeAvatar';
 import { RestIcon } from '../../components/ShiftPalette';
 import { toast } from '../../components/toast';
-import { useIsMobile } from '../../hooks/useIsMobile';
 import { useAppStore } from '../../store/useAppStore';
 import { usePunchStore } from '../../store/usePunchStore';
 import { HOLIDAYS, addDays, fmtDate, fmtLongDate, fmtRange, isOvernight, isWeekend } from '../../domain/time';
@@ -51,7 +50,6 @@ const chip = (s: Shift) => <ShiftChip size="compact" code={s.code} color={s.colo
 /** Cell side panel: day detail with punches (default), shift editing, manual punch entry. */
 export default function CellPanel({ employee, date, idx, onClose }: Props) {
   const { shifts } = useAppStore();
-  const isMobile = useIsMobile();
   const cellKey = employee ? `${employee.id}_${date}` : '';
   const manual = usePunchStore((s) => s.manual[cellKey]);
   const [state, setState] = useState<{ key: string; mode: Mode; draft?: PunchDraft; errors: PunchErrors }>({ key: cellKey, mode: 'detail', errors: {} });
@@ -221,11 +219,11 @@ export default function CellPanel({ employee, date, idx, onClose }: Props) {
       )}
       footer={footer}
     >
-      <Box sx={{ display: 'flex', gap: isMobile ? 3 : 5, alignItems: 'flex-start', border: 1, borderColor: 'grey.200', borderRadius: '12px', p: 4 }}>
-        <EmployeeAvatar name={employee.name} src={employee.avatarUrl} size={isMobile ? 48 : 72} />
+      <Box sx={{ display: 'flex', gap: 5, alignItems: 'flex-start', border: 1, borderColor: 'grey.200', borderRadius: '16px', p: 4 }}>
+        <EmployeeAvatar name={employee.name} src={employee.avatarUrl} size={72} />
         <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
-            <Typography noWrap sx={{ fontSize: isMobile ? 18 : 20, lineHeight: isMobile ? '28px' : '30px', fontWeight: 600, color: 'grey.900' }}>{employee.name}</Typography>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 1, minWidth: 0 }}>
+            <Typography sx={{ fontSize: 20, lineHeight: '30px', fontWeight: 600, color: 'grey.900', minWidth: 0, overflowWrap: 'anywhere' }}>{employee.name}</Typography>
             {employee.contractEnd && employee.contractEnd < date
               ? <StatusBadge tone="gray" size="md">Inactif</StatusBadge>
               : <StatusBadge tone="success" size="md">Actif</StatusBadge>}
