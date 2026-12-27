@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Box, Button, Link, Typography } from '@mui/material';
 import {
-  Briefcase01, CalendarDate, ChevronRight, Clock, CoinsStacked01, Edit05, File06, Flag05, Loading01, LogOut01, MarkerPin04, Passcode, Plus, Trash01, UserCheck01, Users01,
+  Briefcase01, CalendarDate, ChevronLeft, ChevronRight, Clock, CoinsStacked01, Edit05, File06, Flag05, Loading01, LogOut01, MarkerPin04, Passcode, Plus, Trash01, UserCheck01, Users01,
 } from '@untitled-ui/icons-react';
 import SidePanel from '../../components/SidePanel';
 import ShiftChip from '../../components/ShiftChip';
@@ -20,7 +20,6 @@ import { entryId } from '../../domain/schedule';
 import { punchSummary } from '../../domain/punches';
 import type { Employee, Shift } from '../../data/types';
 import type { DayValue } from '../../domain/schedule';
-import ModelPicker from './ModelPicker';
 import ShiftOptions, { PanelCard, PanelIconButton } from './ShiftOptions';
 import PunchSection, { PunchForm, StatusRow } from './PunchSection';
 import { InfoComment, InfoList, InfoRow, PanelAction, PanelNote, PanelSection } from './panelParts';
@@ -32,7 +31,6 @@ interface Props {
   employee: Employee | null;
   date: string;
   idx: PlanningIndex;
-  until: string; // end of the visible week
   onClose: () => void;
 }
 
@@ -51,8 +49,8 @@ const shiftSub = (s: Shift) => `${fmtRange(s).replace('–', ' – ')}${isOverni
 const chip = (s: Shift) => <ShiftChip size="compact" code={s.code} color={s.color} sx={{ minWidth: 36, height: 24 }} />;
 
 /** Cell side panel: day detail with punches (default), shift editing, manual punch entry. */
-export default function CellPanel({ employee, date, idx, until, onClose }: Props) {
-  const { shifts, models } = useAppStore();
+export default function CellPanel({ employee, date, idx, onClose }: Props) {
+  const { shifts } = useAppStore();
   const isMobile = useIsMobile();
   const cellKey = employee ? `${employee.id}_${date}` : '';
   const manual = usePunchStore((s) => s.manual[cellKey]);
@@ -77,11 +75,6 @@ export default function CellPanel({ employee, date, idx, until, onClose }: Props
     : prev.shiftIds.map((id) => idx.shifts.get(id)).filter(Boolean).map((s) => `${s!.name} · ${fmtRange(s!)}`).join(' + ');
   const punches = current.length ? punchSummary(employee, date, current, manual) : null;
   const editable = view.kind !== 'leave' && view.kind !== 'outOfContract';
-
-  const applyModel = (modelId: string, name: string) => {
-    const n = useAppStore.getState().applyModel({ modelId, employeeIds: [employee.id], startDate: date, until, anchor: 'commonDate', firstCycleDay: 1, keepManual: false });
-    toast.success('Modèle appliqué en brouillon', `« ${name} » appliqué à ${employee.name} à partir du ${fmtDate(date, 'D MMM')} : ${n} jour${n > 1 ? 's' : ''} modifié${n > 1 ? 's' : ''}.`);
-  };
 
   // ---- Manual punch ----
   const startPunch = () => {
@@ -178,8 +171,8 @@ export default function CellPanel({ employee, date, idx, until, onClose }: Props
               key={s?.id ?? 'rest'}
               lead={s ? chip(s) : <RestIcon />}
               title={s?.name ?? 'Repos'}
-              badge={draft && <StatusBadge tone="gray">Brouillon</StatusBadge>}
-              sub={s ? `${fmtRange(s)}${isOvernight(s) ? ' (+1)' : ''}` : 'Horaire système'}
+              badge={published}
+              sub={s ? shiftSub(s) : 'Horaire système'}
               actions={(
                 <PanelIconButton label={`Retirer ${s?.name ?? 'Repos'}`}
                   onClick={() => apply(s && current.length > 1 ? { kind: 'shift', shiftIds: current.filter((c) => c.id !== s.id).map((c) => c.id) } : { kind: 'unplanned', shiftIds: [] })}>
@@ -200,15 +193,16 @@ export default function CellPanel({ employee, date, idx, until, onClose }: Props
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: -2, mb: 3 }}>Ajoutez un 2e shift s’il n’y a pas de conflit d’horaires, ou remplacez le shift du jour.</Typography>
         <ShiftOptions options={options} current={current} isRest={view.kind === 'rest'} onApply={apply} />
       </PanelSection>
-      <PanelSection title="Modèles de planning">
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: -2, mb: 3 }}>Appliquez un modèle à cet employé à partir de ce jour, en brouillon.</Typography>
-        <ModelPicker models={models.filter((m) => m.status === 'active')} shifts={shifts} onPick={(m) => applyModel(m.id, m.name)} />
-      </PanelSection>
     </>
   );
 
   const footer = mode === 'edit'
-    ? <Button variant="outlined" onClick={() => setMode('detail')}>Retour au détail</Button>
+    ? (
+      <>
+        <Button variant="text" startIcon={<ChevronLeft />} onClick={() => setMode('detail')} sx={{ mr: 'auto', color: 'grey.600' }}>Retour au détail</Button>
+        <Button variant="outlined" onClick={onClose}>Fermer</Button>
+      </>
+    )
     : mode === 'punch'
       ? (
         <>

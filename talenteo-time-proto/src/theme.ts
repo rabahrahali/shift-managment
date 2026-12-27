@@ -1,5 +1,6 @@
 import { createTheme, alpha, lighten } from '@mui/material/styles';
 import type { PaletteOptions } from '@mui/material/styles';
+import { ChevronDown } from '@untitled-ui/icons-react';
 
 // ---- Untitled UI tokens (Talenteo), light and dark ----
 // Components import the exports below. They are CSS variable references, so every colour
@@ -191,6 +192,8 @@ export const theme = createTheme({
           padding: '9px 13px', '&.MuiButton-sizeSmall': { padding: '7px 11px' },
           borderColor: gray[300], color: gray[700], backgroundColor: white, boxShadow: shadows.xs,
           '&:hover': { borderColor: gray[300], backgroundColor: gray[50] },
+          // Destructive secondary ("Supprimer"): Untitled "Secondary destructive".
+          '&.MuiButton-colorError': { borderColor: status.error.border, color: status.error.text, '&:hover': { borderColor: status.error.border, backgroundColor: status.error.bg } },
         },
         text: { color: gray[600], '&:hover': { backgroundColor: gray[50] } },
         // Block icons: inline SVGs sit on the text baseline and add 2px to the button height.
@@ -200,6 +203,11 @@ export const theme = createTheme({
     },
     MuiIconButton: {
       styleOverrides: { root: { borderRadius: 8, color: gray[500], '& svg': { width: 20, height: 20 } } },
+    },
+    // Select arrow: Untitled chevron-down (20 px, gray-500) instead of MUI's triangle.
+    MuiSelect: {
+      defaultProps: { IconComponent: ChevronDown },
+      styleOverrides: { icon: { width: 20, height: 20, right: 14, top: 'calc(50% - 10px)', color: gray[500] } },
     },
     MuiOutlinedInput: {
       defaultProps: { notched: false },

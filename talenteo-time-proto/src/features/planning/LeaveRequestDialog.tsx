@@ -105,7 +105,7 @@ export default function LeaveRequestDialog({ open, employee, date, defaultType, 
         <TextField label="Solde consommé" value={consumed} fullWidth
           InputProps={{ readOnly: true, startAdornment: <Box component={Coins01} aria-hidden sx={{ width: 20, height: 20, color: 'grey.500', mr: 2, flexShrink: 0 }} /> }}
           helperText={COUNTED.has(f.type) ? `${counted} jour${counted > 1 ? 's' : ''} ouvré${counted > 1 ? 's' : ''} décompté${counted > 1 ? 's' : ''} du solde.` : 'Ce type ne décompte pas le solde de congés.'} />
-        <TextField label="Description" multiline minRows={3} value={f.note} onChange={(e) => set({ note: e.target.value })} fullWidth />
+        <TextField label="Description" multiline minRows={4} value={f.note} onChange={(e) => set({ note: e.target.value })} fullWidth />
 
         <Box>
           <Typography variant="body2" sx={{ fontWeight: 500, color: 'grey.700', mb: 1.5 }}>Ajouter un fichier</Typography>
@@ -121,7 +121,8 @@ export default function LeaveRequestDialog({ open, employee, date, defaultType, 
               sx={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 1, border: `1px solid ${gray[200]}`, borderRadius: '12px', px: 6, py: 4, textAlign: 'center',
                 '&.Mui-focusVisible': { outline: `2px solid ${brand.focus}`, outlineOffset: 2 } }}>
               <Box sx={{ width: 40, height: 40, borderRadius: '8px', border: 1, borderColor: 'grey.200', display: 'grid', placeItems: 'center', color: 'grey.600', mb: 2 }}><UploadCloud02 width={20} height={20} /></Box>
-              <Typography variant="body2" sx={{ color: 'grey.600' }}><Box component="span" sx={{ color: 'brand.text', fontWeight: 600 }}>Cliquez pour importer</Box> ou glissez-déposez votre fichier</Typography>
+              <Typography variant="body2" sx={{ color: 'brand.text', fontWeight: 600 }}>Cliquez pour importer</Typography>
+              <Typography variant="body2" sx={{ color: 'grey.600' }}>ou glissez-déposez votre fichier</Typography>
               <Typography variant="caption" sx={{ color: 'grey.600' }}>Formats acceptés : DOC, DOCX, PDF (max. 5 Mo)</Typography>
             </ButtonBase>
           )}

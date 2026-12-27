@@ -193,7 +193,6 @@ export default function PlanningPage() {
         employee={selection?.type === 'cell' ? employees.find((e) => e.id === selection.employeeId) ?? null : null}
         date={selection?.date ?? ''}
         idx={idx}
-        until={lastDay}
         onClose={close}
       />
       <DayPanel date={selection?.type === 'day' ? selection.date : null} employees={visible} idx={idx} onClose={close} />
