@@ -35,7 +35,7 @@ export type CycleDay = string | typeof REST | null; // shift id, rest, or not ye
 export interface PlanningModel {
   id: string;
   name: string;
-  cycleDays: number; // 7–28
+  cycleDays: number; // 7–100
   days: CycleDay[];
   status: 'active' | 'archived';
   externalEmployees?: number; // employees outside the prototype's visible scope (to match Figma counts)

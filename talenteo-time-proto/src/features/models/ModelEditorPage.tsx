@@ -15,6 +15,12 @@ import ModelSummary from './ModelSummary';
 
 const resize = (days: CycleDay[], n: number): CycleDay[] => Array.from({ length: n }, (_, i) => days[i] ?? null);
 
+// The cycle grows a week at a time, up to 100 days (the last week then has 2 days).
+const MIN_DAYS = 7;
+const MAX_DAYS = 100;
+const nextWeek = (n: number) => Math.min(MAX_DAYS, Math.floor(n / 7) * 7 + 7);
+const prevWeek = (n: number) => Math.max(MIN_DAYS, Math.ceil(n / 7) * 7 - 7);
+
 /** Nouveau modèle / Modifier: name, cycle length, palette, cycle builder, summary. */
 export default function ModelEditorPage() {
   const { id } = useParams();
@@ -39,7 +45,7 @@ export default function ModelEditorPage() {
     return <Alert severity="warning">Ce modèle n’existe plus. <Button onClick={() => navigate('/modeles')}>Retour aux modèles</Button></Alert>;
   }
 
-  const setCycle = (n: number) => setDays((d) => resize(d, Math.min(28, Math.max(7, n))));
+  const setCycle = (n: number) => setDays((d) => resize(d, n));
   const clickDay = (i: number) => {
     if (!paint) { toast.error('Choisissez d’abord un horaire', 'Sélectionnez un horaire dans « Horaires actifs », puis cliquez sur les jours.'); return; }
     setDays((d) => d.map((v, j) => (j === i ? (v === paint ? null : paint) : v)));
@@ -87,9 +93,9 @@ export default function ModelEditorPage() {
             <Box>
               <Typography component="label" sx={{ fontSize: 14, lineHeight: '20px', fontWeight: 500, color: 'grey.700', display: 'block', mb: 1.5 }}>Durée du cycle (jours) *</Typography>
               <Box sx={{ display: 'flex', border: 1, borderColor: 'grey.300', borderRadius: '8px', overflow: 'hidden', height: 44, width: isMobile ? '100%' : 'auto' }}>
-                <IconButton aria-label="Retirer une semaine" disabled={days.length <= 7} onClick={() => setCycle(days.length - 7)} sx={{ borderRadius: 0, width: 44, color: 'grey.700' }}><Minus /></IconButton>
+                <IconButton aria-label="Retirer une semaine" disabled={days.length <= MIN_DAYS} onClick={() => setCycle(prevWeek(days.length))} sx={{ borderRadius: 0, width: 44, color: 'grey.700' }}><Minus /></IconButton>
                 <Box sx={{ flex: 1, minWidth: 56, display: 'grid', placeItems: 'center', borderLeft: 1, borderRight: 1, borderColor: 'grey.300', fontSize: 16 }} aria-live="polite">{days.length}</Box>
-                <IconButton aria-label="Ajouter une semaine" disabled={days.length >= 28} onClick={() => setCycle(days.length + 7)} sx={{ borderRadius: 0, width: 44, color: 'grey.700' }}><Plus /></IconButton>
+                <IconButton aria-label="Ajouter une semaine" disabled={days.length >= MAX_DAYS} onClick={() => setCycle(nextWeek(days.length))} sx={{ borderRadius: 0, width: 44, color: 'grey.700' }}><Plus /></IconButton>
               </Box>
             </Box>
           </Box>
