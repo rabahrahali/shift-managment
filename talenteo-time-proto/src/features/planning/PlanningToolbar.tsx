@@ -141,7 +141,7 @@ export default function PlanningToolbar({ employees, withoutPlanning, shiftSelec
     </Box>
   );
 
-  // Search: fills the free space; with the side panel docked it collapses to an icon button.
+  // Search: fills the free space, so the period controls stay on the same row (Figma 10312:191552); with the side panel docked it collapses to an icon button.
   const search = compact && !searchOpen && !search_ ? (
     <Tooltip title="Rechercher">
       <IconButton aria-label="Rechercher" onClick={() => setSearchOpen(true)}
@@ -151,7 +151,7 @@ export default function PlanningToolbar({ employees, withoutPlanning, shiftSelec
     </Tooltip>
   ) : (
     <SearchField value={search_} onChange={(v) => set({ search: v })} placeholder="Rechercher" autoFocus={compact && searchOpen}
-      onBlur={() => setSearchOpen(false)} sx={isMobile ? { flex: 1 } : { flex: compact ? '0 1 200px' : '0 1 216px', minWidth: 160 }} />
+      onBlur={() => setSearchOpen(false)} sx={isMobile ? { flex: 1 } : { flex: compact ? '0 1 200px' : '1 1 160px', minWidth: 160 }} />
   );
 
   const warningLabel = `${withoutPlanning} employé${withoutPlanning > 1 ? 's' : ''} sans planning`;

@@ -25,6 +25,8 @@ interface Tokens {
   shadowAlpha: number;
   /** text-warning-primary (600): link-style warnings ("6 modifications non publiées"). */
   warningFg: string;
+  /** fg-*-secondary: outline status icons (Planning status icon). */
+  statusFg: Record<'success' | 'warning' | 'error', string>;
 }
 
 const shiftSolids: Record<ShiftColorKey, string> = {
@@ -57,6 +59,7 @@ const lightTokens: Tokens = {
   },
   shadowAlpha: 1,
   warningFg: '#DC6803',
+  statusFg: { success: '#17B26A', warning: '#F79009', error: '#F04438' },
 };
 
 const darkTokens: Tokens = {
@@ -78,6 +81,7 @@ const darkTokens: Tokens = {
   }])) as Record<ShiftColorKey, Tone>,
   shadowAlpha: 3,
   warningFg: '#FDB022',
+  statusFg: { success: '#47CD89', warning: '#FDB022', error: '#F97066' },
 };
 
 const v = (name: string) => `var(--tal-${name})`;
@@ -97,6 +101,7 @@ export const brand = mapKeys(Object.keys(lightTokens.brand) as BrandKey[], (k) =
 /** Very light brand wash for the selected day column / day tab. */
 export const brandTint = v('brand-tint');
 export const warningFg = v('warning-fg');
+export const statusFg = { success: v('fg-success'), warning: v('fg-warning'), error: v('fg-error') };
 export const status = mapKeys(Object.keys(lightTokens.status) as StatusKey[], (k) => tone(`status-${k}`));
 export const shiftColors = mapKeys(Object.keys(shiftSolids) as ShiftColorKey[], (k) => tone(`shift-${k}`));
 
@@ -124,6 +129,7 @@ const cssVars = (t: Tokens) => {
     '--tal-shadow-2': `rgba(0, 0, 0, ${0.1 * t.shadowAlpha})`,
     '--tal-shadow-3': `rgba(0, 0, 0, ${0.08 * t.shadowAlpha})`,
   };
+  for (const [k, c] of Object.entries(t.statusFg)) out[`--tal-fg-${k}`] = c;
   for (const [k, c] of Object.entries(t.gray)) out[`--tal-gray-${k}`] = c;
   for (const [k, c] of Object.entries(t.brand)) out[`--tal-brand-${k}`] = c;
   for (const [group, tones] of [['status', t.status], ['shift', t.shift]] as const) {

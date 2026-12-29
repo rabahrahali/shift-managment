@@ -1,7 +1,7 @@
 import { Box } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material';
 import { brand, gray, status } from '../theme';
-import { absenceTone, fmtAbsenceDates } from './absenceStyle';
+import { absenceTone } from './absenceStyle';
 import type { Absence } from '../data/types';
 import StatusBadge from './StatusBadge';
 
@@ -13,8 +13,8 @@ interface Props {
 
 /**
  * "Absence band": a leave or absence from Congés et absences, laid over the days it covers
- * (it wins over the shift). Hatched block with the type and the dates; a pending request adds
- * an "En attente" badge (Figma "Absence band": approved bands are as tall as a shift). Read-only.
+ * (it wins over the shift). Hatched block with the type and the status (Validé); the dates are not
+ * written, the band covers the days. A pending request shows an "En attente" badge instead (Figma "Absence band": approved bands are as tall as a shift). Read-only.
  */
 export default function AbsenceBand({ absence: a, selected, sx }: Props) {
   const pending = a.status === 'pending';
@@ -34,7 +34,7 @@ export default function AbsenceBand({ absence: a, selected, sx }: Props) {
     >
       <Box sx={{ minWidth: 0, flex: 1 }}>
         <Box sx={{ fontWeight: 600, color: gray[900], overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.type}</Box>
-        <Box sx={{ color: gray[600], overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{fmtAbsenceDates(a).replace(/ ?– ?/, ' – ')}</Box>
+        {!pending && <Box sx={{ color: gray[700], overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Validé</Box>}
         {pending && (
           <Box sx={{ pt: 1, display: 'flex' }}>
             <StatusBadge tone="warning" dot sx={{ pl: 1.5, pr: 2 }}>En attente</StatusBadge>

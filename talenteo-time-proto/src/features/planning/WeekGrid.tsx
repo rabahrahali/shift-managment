@@ -3,7 +3,7 @@ import { Fragment, useEffect, useRef } from 'react';
 import { Box, Typography } from '@mui/material';
 import dayjs from 'dayjs';
 import { brand, brandTint, gray } from '../../theme';
-import { HOLIDAYS, TODAY, isWeekend, fmtMonthShort, fmtWeekday } from '../../domain/time';
+import { HOLIDAYS, TODAY, fmtMonthShort, fmtWeekday } from '../../domain/time';
 import { cellView, restAlert, weekHours } from '../../domain/planning';
 import type { CellView, PlanningIndex } from '../../domain/planning';
 import type { Employee } from '../../data/types';
@@ -66,8 +66,8 @@ export default function WeekGrid({ employees, days, idx, onCell, onPaint, onDay,
               {days.map((d) => {
                 const today = d === TODAY;
                 const holiday = HOLIDAYS[d];
-                // "Schedule day header" · Week: date, then a note (Aujourd'hui, Férié · name, Week-end).
-                const note = today ? 'Aujourd’hui' : holiday ? `Férié · ${holiday}` : isWeekend(d) ? 'Week-end' : '';
+                // "Schedule day header" · Week: date, then a note only for today or a public holiday (Figma 10312:191567).
+                const note = today ? 'Aujourd’hui' : holiday ? `Férié · ${holiday}` : '';
                 return (
                   <Box component="th" key={d} onClick={() => onDay(d)} tabIndex={0} aria-label={`Voir la journée du ${dayjs(d).format('dddd D MMMM')}`}
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onDay(d); } }}
